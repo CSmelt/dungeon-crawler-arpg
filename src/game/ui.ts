@@ -25,6 +25,26 @@ function formatTime(sec: number): string {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 
+
+const PIXEL_ICONS: Record<string, string> = {
+  staff:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="11" y="1" width="3" height="3" fill="#38bdf8"/><rect x="10" y="2" width="5" height="2" fill="#7dd3fc"/><rect x="11" y="4" width="2" height="1" fill="#facc15"/><rect x="9" y="5" width="2" height="2" fill="#854d0e"/><rect x="7" y="7" width="2" height="2" fill="#854d0e"/><rect x="5" y="9" width="2" height="2" fill="#713f12"/><rect x="3" y="11" width="2" height="2" fill="#713f12"/><rect x="2" y="13" width="2" height="2" fill="#451a03"/></svg>',
+  robe:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="1" width="6" height="2" fill="#facc15"/><rect x="4" y="3" width="8" height="4" fill="#2563eb"/><rect x="2" y="4" width="2" height="4" fill="#1d4ed8"/><rect x="12" y="4" width="2" height="4" fill="#1d4ed8"/><rect x="4" y="7" width="8" height="2" fill="#78350f"/><rect x="7" y="7" width="2" height="2" fill="#facc15"/><rect x="3" y="9" width="10" height="5" fill="#1e40af"/><rect x="3" y="13" width="10" height="2" fill="#facc15"/><rect x="7" y="9" width="2" height="6" fill="#0f172a"/></svg>',
+  ring:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="2" width="4" height="3" fill="#38bdf8"/><rect x="7" y="2" width="2" height="1" fill="#e0f2fe"/><rect x="5" y="5" width="6" height="2" fill="#facc15"/><rect x="3" y="7" width="2" height="5" fill="#eab308"/><rect x="11" y="7" width="2" height="5" fill="#eab308"/><rect x="5" y="12" width="6" height="2" fill="#ca8a04"/></svg>',
+  amulet:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="2" height="2" fill="#eab308"/><rect x="10" y="2" width="2" height="2" fill="#eab308"/><rect x="3" y="4" width="2" height="3" fill="#ca8a04"/><rect x="11" y="4" width="2" height="3" fill="#ca8a04"/><rect x="5" y="7" width="6" height="2" fill="#facc15"/><rect x="5" y="9" width="6" height="5" fill="#ef4444"/><rect x="6" y="10" width="2" height="2" fill="#fca5a5"/><rect x="6" y="14" width="4" height="1" fill="#facc15"/></svg>',
+  fire:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="2" fill="#fde047"/><rect x="6" y="3" width="4" height="2" fill="#fb923c"/><rect x="4" y="5" width="8" height="3" fill="#f97316"/><rect x="3" y="8" width="10" height="4" fill="#ea580c"/><rect x="5" y="8" width="6" height="4" fill="#facc15"/><rect x="6" y="10" width="4" height="2" fill="#fef9c3"/><rect x="5" y="12" width="6" height="2" fill="#c2410c"/></svg>',
+  lightning:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="8" y="1" width="4" height="2" fill="#fef08a"/><rect x="6" y="3" width="4" height="2" fill="#facc15"/><rect x="4" y="5" width="6" height="2" fill="#facc15"/><rect x="4" y="7" width="8" height="2" fill="#fde047"/><rect x="7" y="9" width="4" height="2" fill="#eab308"/><rect x="5" y="11" width="4" height="2" fill="#facc15"/><rect x="4" y="13" width="3" height="2" fill="#fef08a"/></svg>',
+  frost:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="14" fill="#38bdf8"/><rect x="1" y="7" width="14" height="2" fill="#38bdf8"/><rect x="4" y="4" width="2" height="2" fill="#7dd3fc"/><rect x="10" y="4" width="2" height="2" fill="#7dd3fc"/><rect x="4" y="10" width="2" height="2" fill="#7dd3fc"/><rect x="10" y="10" width="2" height="2" fill="#7dd3fc"/><rect x="6" y="6" width="4" height="4" fill="#e0f2fe"/></svg>',
+  dodge:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="2" y="5" width="4" height="2" fill="#94a3b8"/><rect x="1" y="9" width="5" height="2" fill="#64748b"/><rect x="7" y="4" width="4" height="5" fill="#cbd5e1"/><rect x="7" y="9" width="7" height="4" fill="#e2e8f0"/><rect x="10" y="3" width="3" height="2" fill="#38bdf8"/><rect x="7" y="13" width="7" height="1" fill="#475569"/></svg>',
+};
+
 export class GameUI {
   private root: HTMLElement;
   private engine: DungeonEngine;
@@ -142,25 +162,29 @@ export class GameUI {
 
       <div class="spell-bar" id="spellBar">
         <button class="spell-btn fire" data-spell="fire">
-          <span class="spell-key">1 / LMB</span>
+          <span class="spell-key">1/LMB</span>
+          ${PIXEL_ICONS.fire}
           <span class="spell-name">Fireball</span>
           <span class="fuse-tag hidden"></span>
           <div class="cd-overlay"></div>
         </button>
         <button class="spell-btn lightning" data-spell="lightning">
-          <span class="spell-key">2 / RMB</span>
+          <span class="spell-key">2/RMB</span>
+          ${PIXEL_ICONS.lightning}
           <span class="spell-name">Arc Bolt</span>
           <span class="fuse-tag hidden"></span>
           <div class="cd-overlay"></div>
         </button>
         <button class="spell-btn frost" data-spell="frost">
-          <span class="spell-key">3 / Q</span>
-          <span class="spell-name">Frost Lance</span>
+          <span class="spell-key">3/Q</span>
+          ${PIXEL_ICONS.frost}
+          <span class="spell-name">Frost</span>
           <span class="fuse-tag hidden"></span>
           <div class="cd-overlay"></div>
         </button>
         <button class="spell-btn dodge" data-action="dodge">
           <span class="spell-key">SPACE</span>
+          ${PIXEL_ICONS.dodge}
           <span class="spell-name">Dodge</span>
           <div class="cd-overlay"></div>
         </button>
@@ -179,22 +203,22 @@ export class GameUI {
           </div>
           <div class="touch-spells">
             <button class="t-btn fire" data-spell="fire">
-              <span class="t-title">FIRE</span>
+              ${PIXEL_ICONS.fire}<span class="t-title">FIRE</span>
               <span class="fuse-tag hidden"></span>
               <div class="cd-overlay"></div>
             </button>
             <button class="t-btn lightning" data-spell="lightning">
-              <span class="t-title">BOLT</span>
+              ${PIXEL_ICONS.lightning}<span class="t-title">BOLT</span>
               <span class="fuse-tag hidden"></span>
               <div class="cd-overlay"></div>
             </button>
             <button class="t-btn frost" data-spell="frost">
-              <span class="t-title">FROST</span>
+              ${PIXEL_ICONS.frost}<span class="t-title">FROST</span>
               <span class="fuse-tag hidden"></span>
               <div class="cd-overlay"></div>
             </button>
             <button class="t-btn dodge" data-action="dodge">
-              <span class="t-title">DODGE</span>
+              ${PIXEL_ICONS.dodge}<span class="t-title">DODGE</span>
               <div class="cd-overlay"></div>
             </button>
           </div>
@@ -203,7 +227,7 @@ export class GameUI {
 
       <div class="overlay" id="titleOverlay">
         <div class="panel title-panel">
-          <div class="eyebrow">CO-OP CHAOS ARPG · MILESTONE 2</div>
+          <div class="eyebrow">CO-OP CHAOS ARPG · RETRO EDITION</div>
           <h1>CRYPTFALL</h1>
           <p class="subtitle">Pure tiered dungeon farming, ragdoll spell physics, and Co-op Ability Fusion with your clumsy wizard buddy Pip!</p>
           <div class="fusion-legend">
@@ -839,7 +863,7 @@ export class GameUI {
   }
 
   private slotIcon(slot: GearSlot): string {
-    return slot === "staff" ? "🪄" : slot === "robe" ? "🧥" : slot === "ring" ? "💍" : "📿";
+    return PIXEL_ICONS[slot] ?? PIXEL_ICONS.staff;
   }
 
   private renderGearModal(): void {

@@ -1390,14 +1390,24 @@ export class DungeonEngine {
     // Expressive eyes widening on cast & darting slightly
     const eyeScale = castAnim > 0 ? 1.32 : 1.0;
     rig.eyeGroup.scale.set(eyeScale, eyeScale, 1);
-    const lookShift = Math.sin(this.time * 2.1) * 0.015;
-    rig.pupilL.position.x = -0.12 + lookShift;
-    rig.pupilR.position.x = 0.12 + lookShift;
+    const lookShift = Math.sin(this.time * 2.1) * 0.012;
+    rig.pupilL.position.x = -0.09 + lookShift;
+    rig.pupilR.position.x = 0.09 + lookShift;
 
-    // Staff & casting arm thrust
+    // Humanoid striding legs & chunky boots + swinging arms
+    const stride = moving ? Math.sin(walkPhase) : 0;
+    if (dodgeProgress > 0) {
+      rig.leftLeg.rotation.x = 0.72;
+      rig.rightLeg.rotation.x = -0.45;
+      rig.castArm.rotation.x = -0.7;
+      rig.staffGroup.rotation.x = 0.35;
+    } else {
+      rig.leftLeg.rotation.x = moving ? stride * 0.72 : Math.sin(this.time * 2.2) * 0.03;
+      rig.rightLeg.rotation.x = moving ? -stride * 0.72 : -Math.sin(this.time * 2.2) * 0.03;
+      rig.staffGroup.rotation.x = castAnim > 0 ? -0.42 : 0.12 + stride * 0.32;
+      rig.castArm.rotation.x = castAnim > 0 ? -1.05 : -stride * 0.48;
+    }
     rig.staffOrb.rotation.y += 0.06;
-    rig.staffGroup.rotation.x = 0.18 + (castAnim > 0 ? 0.35 : 0);
-    rig.castArm.rotation.x = castAnim > 0 ? -0.65 : Math.sin(walkPhase) * 0.12;
 
     if (isPrimed) {
       rig.primeRing.rotation.z += 0.07;

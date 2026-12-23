@@ -16,6 +16,8 @@ export interface PlayerRig {
   primeRing: THREE.Mesh;
   primeOrb: THREE.Mesh;
   castArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
   robeMat: THREE.MeshStandardMaterial;
   hatAccentMat: THREE.MeshStandardMaterial;
   staffOrbMat: THREE.MeshBasicMaterial;
@@ -29,21 +31,23 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
   root.add(body);
 
   if (isBuddy) {
-    body.scale.setScalar(0.93);
+    body.scale.setScalar(0.94);
   }
 
-  // Smooth WoW Classic stylized materials (flatShading: false)
+  // Smooth WoW-Classic stylized materials (flatShading: false)
   const robeMat = new THREE.MeshStandardMaterial({
     map: isBuddy ? tex.buddyRobe : tex.robe,
     color: 0xffffff,
     roughness: 0.72,
     metalness: 0.08,
+    side: THREE.DoubleSide,
     flatShading: false,
   });
   const darkRobeMat = new THREE.MeshStandardMaterial({
     color: isBuddy ? 0x0a5940 : 0x163263,
     roughness: 0.78,
     metalness: 0.06,
+    side: THREE.DoubleSide,
     flatShading: false,
   });
   const hatAccentMat = new THREE.MeshStandardMaterial({
@@ -53,19 +57,30 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
     flatShading: false,
   });
   const leatherMat = new THREE.MeshStandardMaterial({
-    color: 0x4f301b,
-    roughness: 0.8,
-    metalness: 0.08,
+    color: 0x4b2d18,
+    roughness: 0.78,
+    metalness: 0.1,
+    flatShading: false,
+  });
+  const bootDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x2c1a0e,
+    roughness: 0.82,
+    metalness: 0.12,
+    flatShading: false,
+  });
+  const trouserMat = new THREE.MeshStandardMaterial({
+    color: isBuddy ? 0x1e293b : 0x1f2538,
+    roughness: 0.85,
     flatShading: false,
   });
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xe6bf98,
-    roughness: 0.68,
+    color: 0xe8bf96,
+    roughness: 0.66,
     flatShading: false,
   });
-  const faceShadowMat = new THREE.MeshStandardMaterial({
-    color: 0x101322,
-    roughness: 0.9,
+  const hairMat = new THREE.MeshStandardMaterial({
+    color: isBuddy ? 0x7c4a24 : 0xdbe3ee,
+    roughness: 0.8,
     flatShading: false,
   });
   const woodMat = new THREE.MeshStandardMaterial({
@@ -75,179 +90,288 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
     flatShading: false,
   });
 
-  // Smooth flared wizard robe via LatheGeometry
-  const robePoints = [
-    new THREE.Vector2(0.02, 0.02),
-    new THREE.Vector2(0.64, 0.03),
-    new THREE.Vector2(0.58, 0.24),
-    new THREE.Vector2(0.49, 0.58),
-    new THREE.Vector2(0.39, 0.94),
-    new THREE.Vector2(0.43, 1.24),
-    new THREE.Vector2(0.45, 1.48),
-    new THREE.Vector2(0.3, 1.62),
-    new THREE.Vector2(0.02, 1.63),
-  ];
-  const robeGeo = new THREE.LatheGeometry(robePoints, 20);
-  const robe = new THREE.Mesh(robeGeo, robeMat);
-  body.add(robe);
+  // ===== 1. ARTICULATED HUMANOID LEGS & CHUNKY BOOTS =====
+  const makeLeg = (side: -1 | 1): THREE.Group => {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.17, 0.84, 0);
 
-  // Gold hem trim ring at bottom of flared robe
-  const hemTrim = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.045, 10, 24), hatAccentMat);
-  hemTrim.rotation.x = Math.PI / 2;
-  hemTrim.position.y = 0.06;
-  body.add(hemTrim);
+    // Thigh & knee
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.28, 6, 12), trouserMat);
+    thigh.position.y = -0.2;
+    leg.add(thigh);
 
-  // Smooth shoulder mantle / collar with gold border
-  const mantle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.54, 0.34, 18, 1, false),
-    darkRobeMat
+    // Chunky leather boot shaft + flared cuff
+    const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.11, 0.34, 14), leatherMat);
+    bootShaft.position.y = -0.52;
+    leg.add(bootShaft);
+
+    const bootCuff = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.032, 8, 16), hatAccentMat);
+    bootCuff.rotation.x = Math.PI / 2;
+    bootCuff.position.y = -0.36;
+    leg.add(bootCuff);
+
+    // Chunky boot foot / toe
+    const bootFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.16, 6, 12), bootDarkMat);
+    bootFoot.rotation.x = Math.PI / 2;
+    bootFoot.position.set(0, -0.73, 0.08);
+    leg.add(bootFoot);
+
+    return leg;
+  };
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
+  body.add(leftLeg, rightLeg);
+
+  // ===== 2. CINCHED WAIST, SPLIT-FRONT WIZARD COAT & DEFINED CHEST =====
+  // Tunic pelvis/waist core
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.26, 16), darkRobeMat);
+  pelvis.position.y = 0.88;
+  body.add(pelvis);
+
+  // Split-front open-hem wizard coat (back & side coattails leaving front open so legs stride clearly!)
+  const coatBack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.56, 0.72, 18, 1, true, Math.PI * 0.28, Math.PI * 1.44),
+    robeMat
   );
-  mantle.position.y = 1.42;
-  body.add(mantle);
+  coatBack.position.y = 0.58;
+  body.add(coatBack);
 
-  const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.038, 10, 24), hatAccentMat);
-  collarTrim.rotation.x = Math.PI / 2;
-  collarTrim.position.y = 1.26;
-  body.add(collarTrim);
+  // Gold trim arc along coat hem
+  const coatHem = new THREE.Mesh(
+    new THREE.TorusGeometry(0.55, 0.034, 8, 22, Math.PI * 1.44),
+    hatAccentMat
+  );
+  coatHem.rotation.x = Math.PI / 2;
+  coatHem.rotation.z = Math.PI * 0.78;
+  coatHem.position.y = 0.24;
+  body.add(coatHem);
 
-  // Sculpted belt + shiny gold buckle
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.405, 0.055, 10, 22), leatherMat);
+  // Defined humanoid chest / upper torso (V-tapered WoW-Classic proportions)
+  const torsoPts = [
+    new THREE.Vector2(0.26, 0.96),
+    new THREE.Vector2(0.28, 1.12),
+    new THREE.Vector2(0.37, 1.42),
+    new THREE.Vector2(0.4, 1.62),
+    new THREE.Vector2(0.22, 1.72),
+    new THREE.Vector2(0.02, 1.73),
+  ];
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 18), robeMat);
+  body.add(torso);
+
+  // Gold front lapel trim strips & high collar
+  const lapelGeo = new THREE.CapsuleGeometry(0.026, 0.56, 4, 8);
+  const lapelL = new THREE.Mesh(lapelGeo, hatAccentMat);
+  lapelL.position.set(-0.08, 1.32, 0.34);
+  lapelL.rotation.z = 0.08;
+  const lapelR = new THREE.Mesh(lapelGeo, hatAccentMat);
+  lapelR.position.set(0.08, 1.32, 0.34);
+  lapelR.rotation.z = -0.08;
+  body.add(lapelL, lapelR);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.048, 8, 18), darkRobeMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 1.69;
+  body.add(collar);
+
+  const collarGold = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.024, 8, 18), hatAccentMat);
+  collarGold.rotation.x = Math.PI / 2;
+  collarGold.position.y = 1.72;
+  body.add(collarGold);
+
+  // Cinched leather belt + gold buckle
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.052, 10, 20), leatherMat);
   belt.rotation.x = Math.PI / 2;
-  belt.position.y = 0.95;
+  belt.position.y = 0.98;
   body.add(belt);
 
-  const buckle = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.028, 8, 16), hatAccentMat);
-  buckle.position.set(0, 0.95, 0.44);
+  const buckle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.026, 8, 14), hatAccentMat);
+  buckle.position.set(0, 0.98, 0.33);
   body.add(buckle);
 
-  // Rounded shoulder pads
-  const shoulderGeo = new THREE.SphereGeometry(0.22, 14, 12);
-  const shoulderL = new THREE.Mesh(shoulderGeo, robeMat);
-  shoulderL.scale.set(1.05, 0.85, 1.0);
-  shoulderL.position.set(-0.46, 1.42, 0);
-  const shoulderR = shoulderL.clone();
-  shoulderR.position.x = 0.46;
-  body.add(shoulderL, shoulderR);
+  // Stylized WoW-Classic small curved mage shoulder pads with gold rims
+  for (const side of [-1, 1] as const) {
+    const padGroup = new THREE.Group();
+    padGroup.position.set(side * 0.44, 1.61, 0);
+    padGroup.rotation.z = -side * 0.25;
 
-  // Smooth shadowed face sphere under oversized hat brim
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), faceShadowMat);
-  head.scale.set(1.0, 0.96, 1.02);
-  head.position.y = 1.78;
+    const padDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      darkRobeMat
+    );
+    padDome.scale.set(1.15, 0.85, 1.05);
+    padGroup.add(padDome);
+
+    const padRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.028, 8, 16), hatAccentMat);
+    padRim.rotation.x = Math.PI / 2;
+    padRim.position.y = -0.01;
+    padGroup.add(padRim);
+    body.add(padGroup);
+  }
+
+  // ===== 3. NECK & SCULPTED HUMANOID HEAD / FACE / BEARD =====
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinMat);
+  neck.position.y = 1.77;
+  body.add(neck);
+
+  // Sculpted cranium & chin/jaw
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), skinMat);
+  head.scale.set(0.95, 1.06, 0.98);
+  head.position.y = 2.0;
   body.add(head);
 
-  // Expressive glowing eyes under brim (kept lively for goofy look-toward-aim)
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skinMat);
+  jaw.scale.set(0.95, 0.78, 0.95);
+  jaw.position.set(0, 1.84, 0.08);
+  body.add(jaw);
+
+  // Stylized nose
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), skinMat);
+  nose.scale.set(0.85, 1.1, 1.3);
+  nose.position.set(0, 1.97, 0.25);
+  body.add(nose);
+
+  // Expressive eyebrows + readable glowing eyes
+  const browGeo = new THREE.CapsuleGeometry(0.022, 0.07, 4, 8);
+  const browL = new THREE.Mesh(browGeo, hairMat);
+  browL.position.set(-0.09, 2.09, 0.21);
+  browL.rotation.z = Math.PI / 2 + 0.14;
+  const browR = new THREE.Mesh(browGeo, hairMat);
+  browR.position.set(0.09, 2.09, 0.21);
+  browR.rotation.z = Math.PI / 2 - 0.14;
+  body.add(browL, browR);
+
   const eyeGroup = new THREE.Group();
-  eyeGroup.position.set(0, 1.78, 0.25);
+  eyeGroup.position.set(0, 2.01, 0.21);
   const scleraMat = new THREE.MeshBasicMaterial({ color: isBuddy ? 0xd1fae5 : 0xf0f9ff });
   const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0b1020 });
-  const eyeGeo = new THREE.SphereGeometry(0.082, 12, 10);
-  const pupilGeo = new THREE.SphereGeometry(0.044, 10, 8);
+  const eyeGeo = new THREE.SphereGeometry(0.062, 12, 10);
+  const pupilGeo = new THREE.SphereGeometry(0.034, 10, 8);
 
   const eyeL = new THREE.Mesh(eyeGeo, scleraMat);
-  eyeL.position.set(-0.1, 0, 0);
+  eyeL.position.set(-0.09, 0, 0);
   const eyeR = new THREE.Mesh(eyeGeo, scleraMat);
-  eyeR.position.set(0.1, 0, 0);
+  eyeR.position.set(0.09, 0, 0);
   const pupilL = new THREE.Mesh(pupilGeo, pupilMat);
-  pupilL.position.set(-0.1, 0, 0.056);
+  pupilL.position.set(-0.09, 0, 0.045);
   const pupilR = new THREE.Mesh(pupilGeo, pupilMat);
-  pupilR.position.set(0.1, 0, 0.056);
+  pupilR.position.set(0.09, 0, 0.045);
   eyeGroup.add(eyeL, eyeR, pupilL, pupilR);
   body.add(eyeGroup);
 
-  // Smooth oversized curved pointed wizard hat with gold band & animated floppy tip
+  // Wizard beard (Player) / quirky goatee & side tufts (Pip)
+  if (isBuddy) {
+    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 10), hairMat);
+    goatee.rotation.x = Math.PI;
+    goatee.position.set(0, 1.76, 0.19);
+    const tuftL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), hairMat);
+    tuftL.position.set(-0.22, 1.98, 0.02);
+    const tuftR = tuftL.clone();
+    tuftR.position.x = 0.22;
+    body.add(goatee, tuftL, tuftR);
+  } else {
+    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.14, 4, 8), hairMat);
+    mustache.rotation.z = Math.PI / 2;
+    mustache.position.set(0, 1.9, 0.23);
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.34, 12), hairMat);
+    beard.rotation.x = Math.PI - 0.12;
+    beard.position.set(0, 1.75, 0.2);
+    body.add(mustache, beard);
+  }
+
+  // ===== 4. OVERSIZED CURVED POINTED WIZARD HAT =====
   const hatGroup = new THREE.Group();
-  hatGroup.position.y = 1.98;
+  hatGroup.position.y = 2.18;
   body.add(hatGroup);
 
-  // Curved wide brim via LatheGeometry
   const brimPoints = [
-    new THREE.Vector2(0.26, 0.06),
-    new THREE.Vector2(0.46, 0.03),
-    new THREE.Vector2(0.66, -0.02),
-    new THREE.Vector2(0.76, -0.06),
-    new THREE.Vector2(0.72, -0.09),
-    new THREE.Vector2(0.46, -0.03),
-    new THREE.Vector2(0.26, 0.0),
+    new THREE.Vector2(0.22, 0.05),
+    new THREE.Vector2(0.42, 0.02),
+    new THREE.Vector2(0.6, -0.03),
+    new THREE.Vector2(0.68, -0.07),
+    new THREE.Vector2(0.64, -0.1),
+    new THREE.Vector2(0.42, -0.04),
+    new THREE.Vector2(0.22, 0.0),
   ];
   const brim = new THREE.Mesh(new THREE.LatheGeometry(brimPoints, 24), darkRobeMat);
-  brim.rotation.x = -0.05;
+  brim.rotation.x = -0.06;
   hatGroup.add(brim);
 
-  // Smooth gold hat band
-  const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.055, 10, 22), hatAccentMat);
+  const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 10, 22), hatAccentMat);
   hatBand.rotation.x = Math.PI / 2;
-  hatBand.position.y = 0.08;
+  hatBand.position.y = 0.07;
   hatGroup.add(hatBand);
 
-  // Smooth lower cone of hat
-  const hatLower = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.37, 0.56, 20), robeMat);
-  hatLower.position.set(0, 0.36, -0.03);
+  const hatLower = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.31, 0.5, 20), robeMat);
+  hatLower.position.set(0, 0.32, -0.02);
   hatLower.rotation.x = -0.14;
   hatGroup.add(hatLower);
 
-  // Curved bent floppy hat tip
   const hatTip = new THREE.Group();
-  hatTip.position.set(0, 0.62, -0.07);
+  hatTip.position.set(0, 0.56, -0.06);
   hatGroup.add(hatTip);
 
-  const tipMid = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.19, 0.38, 16), robeMat);
-  tipMid.position.set(0, 0.17, -0.06);
+  const tipMid = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.17, 0.34, 16), robeMat);
+  tipMid.position.set(0, 0.15, -0.05);
   tipMid.rotation.x = -0.34;
   hatTip.add(tipMid);
 
-  const tipEnd = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.36, 16), darkRobeMat);
-  tipEnd.position.set(0, 0.44, -0.19);
+  const tipEnd = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.32, 16), darkRobeMat);
+  tipEnd.position.set(0, 0.4, -0.17);
   tipEnd.rotation.x = -0.68;
   hatTip.add(tipEnd);
 
   const pom = new THREE.Mesh(
-    new THREE.SphereGeometry(0.065, 12, 10),
+    new THREE.SphereGeometry(0.058, 12, 10),
     new THREE.MeshBasicMaterial({ color: isBuddy ? 0x6ee7b7 : 0xfde68a })
   );
-  pom.position.set(0, 0.56, -0.32);
+  pom.position.set(0, 0.5, -0.29);
   hatTip.add(pom);
 
-  // Right arm (tapered sleeve + rounded hand) holding gnarled wooden staff with faceted glowing crystal
+  // ===== 5. ARTICULATED RIGHT ARM & WOODEN CRYSTAL STAFF =====
   const staffGroup = new THREE.Group();
-  staffGroup.position.set(0.46, 1.38, 0.06);
+  staffGroup.position.set(0.45, 1.54, 0.02);
   body.add(staffGroup);
 
-  const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.52, 14), robeMat);
-  rightSleeve.position.set(0.04, -0.22, 0.14);
-  rightSleeve.rotation.x = -0.62;
-  rightSleeve.rotation.z = 0.15;
-  staffGroup.add(rightSleeve);
+  const rUpperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 6, 10), robeMat);
+  rUpperArm.position.set(0.05, -0.16, 0.06);
+  rUpperArm.rotation.x = -0.35;
+  rUpperArm.rotation.z = 0.16;
+  staffGroup.add(rUpperArm);
 
-  const rightCuff = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 16), hatAccentMat);
-  rightCuff.position.set(0.07, -0.42, 0.28);
-  rightCuff.rotation.x = Math.PI / 2 - 0.62;
+  const rForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.155, 0.34, 14), robeMat);
+  rForearm.position.set(0.09, -0.4, 0.22);
+  rForearm.rotation.x = -0.92;
+  staffGroup.add(rForearm);
+
+  const rightCuff = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 8, 16), hatAccentMat);
+  rightCuff.position.set(0.1, -0.5, 0.35);
+  rightCuff.rotation.x = Math.PI / 2 - 0.92;
   staffGroup.add(rightCuff);
 
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinMat);
-  rightHand.position.set(0.08, -0.46, 0.32);
+  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), skinMat);
+  rightHand.position.set(0.11, -0.53, 0.39);
   staffGroup.add(rightHand);
 
-  // Tapered wooden staff shaft + gold ferrule
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.042, 2.25, 12), woodMat);
-  shaft.position.set(0.11, -0.1, 0.34);
+  // Tapered wooden staff gripped in right hand
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.04, 2.35, 12), woodMat);
+  shaft.position.set(0.12, -0.22, 0.42);
   shaft.rotation.x = 0.08;
   staffGroup.add(shaft);
 
-  const ferrule = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 14), hatAccentMat);
+  const ferrule = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.028, 8, 14), hatAccentMat);
   ferrule.rotation.x = Math.PI / 2;
-  ferrule.position.set(0.11, 0.96, 0.42);
+  ferrule.position.set(0.12, 0.88, 0.5);
   staffGroup.add(ferrule);
 
   const staffColor = isBuddy ? 0x34d399 : 0x38bdf8;
   const staffOrbMat = new THREE.MeshBasicMaterial({ color: staffColor });
-  // Faceted sapphire / emerald crystal atop the staff
-  const staffOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.21, 0), staffOrbMat);
+  const staffOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), staffOrbMat);
   staffOrb.scale.set(0.82, 1.38, 0.82);
-  staffOrb.position.set(0.11, 1.24, 0.45);
+  staffOrb.position.set(0.12, 1.16, 0.53);
   staffGroup.add(staffOrb);
 
   const staffHalo = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 12, 10),
+    new THREE.SphereGeometry(0.27, 12, 10),
     new THREE.MeshBasicMaterial({
       color: staffColor,
       transparent: true,
@@ -260,27 +384,32 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
   staffGroup.add(staffHalo);
 
   const staffLight = new THREE.PointLight(staffColor, isBuddy ? 5.2 : 6.2, 10, 1.6);
-  staffLight.position.set(0.11, 1.3, 0.48);
+  staffLight.position.set(0.12, 1.22, 0.56);
   staffGroup.add(staffLight);
 
-  // Left cast arm (tapered sleeve + gold cuff + rounded hand)
+  // ===== 6. ARTICULATED LEFT CASTING ARM =====
   const castArm = new THREE.Group();
-  castArm.position.set(-0.46, 1.38, 0.04);
+  castArm.position.set(-0.45, 1.54, 0.02);
   body.add(castArm);
 
-  const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 0.5, 14), robeMat);
-  leftSleeve.position.set(-0.04, -0.18, 0.2);
-  leftSleeve.rotation.x = -0.95;
-  leftSleeve.rotation.z = -0.12;
-  castArm.add(leftSleeve);
+  const lUpperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 6, 10), robeMat);
+  lUpperArm.position.set(-0.05, -0.16, 0.05);
+  lUpperArm.rotation.x = -0.32;
+  lUpperArm.rotation.z = -0.16;
+  castArm.add(lUpperArm);
 
-  const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.024, 8, 16), hatAccentMat);
-  leftCuff.position.set(-0.06, -0.32, 0.39);
-  leftCuff.rotation.x = Math.PI / 2 - 0.95;
+  const lForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.155, 0.34, 14), robeMat);
+  lForearm.position.set(-0.09, -0.38, 0.22);
+  lForearm.rotation.x = -1.05;
+  castArm.add(lForearm);
+
+  const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 8, 16), hatAccentMat);
+  leftCuff.position.set(-0.1, -0.46, 0.36);
+  leftCuff.rotation.x = Math.PI / 2 - 1.05;
   castArm.add(leftCuff);
 
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinMat);
-  hand.position.set(-0.07, -0.34, 0.45);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), skinMat);
+  hand.position.set(-0.1, -0.48, 0.42);
   castArm.add(hand);
 
   // Ground prime ring (visual indicator for Ability Fusion)
@@ -300,7 +429,7 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
 
   const primeOrbMat = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
   const primeOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), primeOrbMat);
-  primeOrb.position.set(-0.9, 1.35, 0.2);
+  primeOrb.position.set(-0.9, 1.45, 0.2);
   primeOrb.visible = false;
   root.add(primeOrb);
 
@@ -331,6 +460,8 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
     primeRing,
     primeOrb,
     castArm,
+    leftLeg,
+    rightLeg,
     robeMat,
     hatAccentMat,
     staffOrbMat,

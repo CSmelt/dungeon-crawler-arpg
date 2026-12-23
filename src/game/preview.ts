@@ -32,8 +32,9 @@ export class CharacterPreview {
 
   private ensure(): void {
     if (this.renderer) return;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
+    // Match the dungeon's subtle ~0.6x retro-pixelated internal scale
+    renderer.setPixelRatio(0.6);
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.3;
@@ -71,9 +72,9 @@ export class CharacterPreview {
     this.scene = scene;
     this.rig = rig;
     this.pedestal = pedestal;
-    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-    this.camera.position.set(0, 2.3, 6.2);
-    this.camera.lookAt(0, 1.45, 0);
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+    this.camera.position.set(0, 2.35, 7.1);
+    this.camera.lookAt(0, 1.5, 0);
 
     const el = renderer.domElement;
     el.addEventListener("pointerdown", (ev) => {
@@ -105,7 +106,7 @@ export class CharacterPreview {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Keep the wizard nicely framed on narrow portrait preview boxes
-    this.camera.fov = this.camera.aspect < 0.8 ? 44 : 34;
+    this.camera.fov = this.camera.aspect < 0.8 ? 46 : 36;
     this.camera.updateProjectionMatrix();
   }
 
@@ -157,6 +158,10 @@ export class CharacterPreview {
     rig.body.rotation.z = Math.sin(this.t * 1.7) * 0.035;
     rig.hatTip.rotation.x = -0.18 - Math.cos(this.t * 3.1) * 0.16;
     rig.hatTip.rotation.z = Math.sin(this.t * 2.4) * 0.12;
+    rig.leftLeg.rotation.x = Math.sin(this.t * 2.2) * 0.12;
+    rig.rightLeg.rotation.x = -Math.sin(this.t * 2.2) * 0.12;
+    rig.castArm.rotation.x = -Math.sin(this.t * 2.2) * 0.14;
+    rig.staffGroup.rotation.x = 0.08 + Math.sin(this.t * 2.2) * 0.08;
     rig.staffOrb.rotation.y += dt * 2.2;
     const blink = Math.sin(this.t * 0.9) > 0.985 ? 0.15 : 1;
     rig.eyeGroup.scale.set(1, blink, 1);

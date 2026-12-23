@@ -1446,3 +1446,276 @@ h3 {
   image-rendering: crisp-edges;
   image-rendering: pixelated;
 }
+
+/* =====================================================================
+   MILESTONE 3.5 — COHESIVE PIXELATED RETRO DARK-FANTASY RPG UI
+   ===================================================================== */
+:root {
+  --px-font: "Silkscreen", ui-monospace, "Courier New", monospace;
+  --px-bevel: inset 2px 2px 0 rgba(255, 255, 255, 0.14), inset -2px -2px 0 rgba(0, 0, 0, 0.65), 0 3px 0 #07080d;
+  --px-bevel-sm: inset 1px 1px 0 rgba(255, 255, 255, 0.14), inset -1px -1px 0 rgba(0, 0, 0, 0.65), 0 2px 0 #07080d;
+  --px-panel-shadow: 0 0 0 2px #090b10, inset 2px 2px 0 rgba(255, 236, 179, 0.12), inset -2px -2px 0 rgba(0, 0, 0, 0.72), 0 6px 0 rgba(5, 6, 10, 0.85);
+}
+
+html, body, button, input {
+  font-family: var(--px-font) !important;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  font-smooth: never;
+}
+
+/* Match dungeon canvas's subtle retro-pixel sheen on the 3D Character & Gear preview */
+.preview-canvas {
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* Crisp 16x16 pixel-art SVG icons */
+.px-icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.bag-icon .px-icon { width: 16px; height: 16px; }
+.pd-icon .px-icon { width: 24px; height: 24px; }
+.spell-btn .px-icon { width: 20px; height: 20px; margin: 1px 0; }
+.t-btn .px-icon { width: 18px; height: 18px; }
+
+/* Remove soft rounded pills & blur; apply stepped pixel-beveled dark-fantasy frames */
+.overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(6, 7, 12, 0.76);
+}
+
+.panel,
+.char-panel,
+.pause-panel,
+.title-panel,
+.char-paperdoll,
+.char-stats,
+.char-bag,
+.item-card,
+.diff-box,
+.empty-card,
+.tier-pill,
+.wave-pill,
+.dust-pill,
+.icon-btn,
+.badge,
+.gamepad-badge,
+.hp-wrap,
+.boss-bar,
+.boss-track,
+.prime-banner,
+.prime-track,
+.spell-btn,
+.t-btn,
+.fuse-tag,
+.pd-slot,
+.bag-item,
+.primary-btn,
+.secondary-btn,
+.danger-btn,
+.tier-btn,
+.leg-badge,
+.pause-tag,
+.loot-pill,
+.buddy-bubble,
+.combo-banner {
+  border-radius: 0 !important;
+}
+
+.panel,
+.char-panel,
+.pause-panel {
+  border: 2px solid #9e7c38;
+  background: #12151f;
+  box-shadow: var(--px-panel-shadow);
+}
+
+.char-paperdoll,
+.char-stats,
+.char-bag,
+.item-card,
+.diff-box,
+.empty-card {
+  border: 2px solid #353d52;
+  box-shadow: var(--px-bevel-sm);
+}
+
+.tier-pill,
+.wave-pill,
+.dust-pill,
+.icon-btn,
+.loot-pill,
+.buddy-bubble,
+.pause-tag {
+  border-width: 2px;
+  box-shadow: var(--px-bevel-sm);
+  letter-spacing: 0.01em;
+}
+
+.tier-pill,
+.wave-pill,
+.dust-pill,
+.icon-btn {
+  font-size: 10px;
+  padding: 4px 7px;
+}
+
+.primary-btn,
+.secondary-btn,
+.danger-btn,
+.tier-btn,
+.pd-slot,
+.bag-item,
+.spell-btn,
+.t-btn {
+  border-width: 2px;
+  box-shadow: var(--px-bevel);
+}
+
+.primary-btn:active,
+.secondary-btn:active,
+.danger-btn:active,
+.icon-btn:active,
+.spell-btn:active,
+.t-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* Segmented pixel-art HP, Boss, and Fusion Prime bars */
+.hp-wrap,
+.boss-track,
+.prime-track {
+  border: 2px solid #59637a;
+  background: #090b12;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.8), 0 2px 0 #06070b;
+}
+
+.hp-fill {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.32) 0px,
+      rgba(0, 0, 0, 0.32) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #f87171 0%, #dc2626 55%, #991b1b 100%) !important;
+}
+
+.boss-fill {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.32) 0px,
+      rgba(0, 0, 0, 0.32) 2px,
+      transparent 2px,
+      transparent 12px
+    ),
+    linear-gradient(180deg, #d8b4fe 0%, #9333ea 55%, #581c87 100%) !important;
+}
+
+.prime-fill {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.3) 0px,
+      rgba(0, 0, 0, 0.3) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #fde047 0%, #f97316 100%) !important;
+}
+
+.hp-text { font-size: 9px; letter-spacing: 0; }
+
+/* Pixelated twin-stick touch controls (octagonal / stepped pixel look) */
+.stick-base {
+  border-radius: 0 !important;
+  border: 2px solid #64748b;
+  background: rgba(12, 15, 24, 0.72);
+  box-shadow: var(--px-bevel);
+}
+.stick-knob {
+  border-radius: 0 !important;
+  border: 2px solid #fde68a;
+  background: #334155;
+  box-shadow: var(--px-bevel-sm);
+}
+
+/* Desktop spell bar & touch buttons tuned for Silkscreen */
+.spell-btn {
+  padding: 6px 8px;
+  gap: 2px;
+}
+.spell-key { font-size: 8px; }
+.spell-name { font-size: 10px; }
+.t-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.t-title { font-size: 9px; }
+
+/* Character & Gear typography tuned for crisp Silkscreen readability */
+.modal-header h2 { font-size: 14px; letter-spacing: 0.02em; }
+.section-label { font-size: 9px; letter-spacing: 0.04em; }
+.cs-row { font-size: 10px; }
+.leg-badge { font-size: 9px; border-width: 2px; }
+.pd-slotname { font-size: 8px; letter-spacing: 0.03em; }
+.pd-itemname { font-size: 9px; }
+.bag-name { font-size: 9px; }
+.bag-meta { font-size: 8px; }
+.preview-hint { font-size: 8px; }
+.item-name { font-size: 11px; }
+.item-sub { font-size: 9px; }
+.item-base { font-size: 10px; }
+.perk-line { font-size: 9px; }
+.diff-title { font-size: 9px; }
+.diff-row { font-size: 9px; }
+
+/* Mobile Landscape (844x390) fine-tuning for Silkscreen so zero clipping/overlap */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tier-pill,
+  .wave-pill,
+  .dust-pill,
+  .icon-btn {
+    font-size: 9px;
+    padding: 3px 6px;
+  }
+  #btnPause { font-size: 10px; padding: 3px 6px; min-width: 26px; }
+  .hp-wrap { width: 112px; height: 20px; }
+  .hp-text { font-size: 8px; }
+  .spell-btn { padding: 4px 6px; }
+  .spell-btn .px-icon { width: 16px; height: 16px; }
+  .spell-name { font-size: 8.5px; }
+  .spell-key { font-size: 7px; }
+  .t-btn .px-icon { width: 15px; height: 15px; }
+  .t-title { font-size: 8px; }
+  .modal-header h2 { font-size: 12px; }
+  .pd-icon .px-icon { width: 18px; height: 18px; }
+  .pd-slotname { font-size: 7px; }
+  .pd-itemname { font-size: 7.5px; }
+  .cs-row { font-size: 9px; padding: 2px 0; }
+  .leg-badge { font-size: 8px; padding: 3px 4px; }
+  .bag-icon .px-icon { width: 14px; height: 14px; }
+  .bag-name { font-size: 8px; }
+  .bag-meta { font-size: 7px; }
+  .char-detail .item-name { font-size: 9px; }
+  .char-detail .item-sub { font-size: 7.5px; }
+  .char-detail .item-base { font-size: 8.5px; }
+  .char-detail .diff-title { font-size: 7.5px; }
+  .char-detail .diff-row { font-size: 8.5px; }
+  .char-detail .btn-row button { font-size: 9px; padding: 4px 8px; }
+  .pause-panel h2 { font-size: 16px; }
+  .pause-menu button { font-size: 10px; padding: 7px 8px; }
+}
