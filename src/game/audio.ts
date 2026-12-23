@@ -4,11 +4,13 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   public muted = false;
+  private lastBonkTime = 0;
 
   public unlock(): void {
     if (this.muted) return;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
       this.noiseBuffer = this.createNoiseBuffer(this.ctx);
@@ -41,16 +43,13 @@ class SoundEngine {
     const now = ctx.currentTime;
 
     if (el === "fire") {
-      // Whoosh + low boom
       this.playNoise(ctx, now, 0.22, 650, 180, 0.22, "bandpass");
       this.playTone(ctx, now, 0.18, "sawtooth", 210, 68, 0.16);
     } else if (el === "lightning") {
-      // Snappy electric crackle
       this.playTone(ctx, now, 0.14, "sawtooth", 920, 260, 0.14);
       this.playTone(ctx, now + 0.03, 0.1, "square", 1450, 420, 0.09);
       this.playNoise(ctx, now, 0.12, 3200, 1200, 0.14, "highpass");
     } else {
-      // Crystalline frost shard
       this.playTone(ctx, now, 0.2, "triangle", 1180, 1760, 0.14);
       this.playTone(ctx, now + 0.02, 0.16, "sine", 780, 1240, 0.1);
       this.playNoise(ctx, now, 0.14, 4200, 2400, 0.08, "highpass");
@@ -68,16 +67,52 @@ class SoundEngine {
       this.playTone(ctx, now + 0.04, 0.3, "square", 1100, 240, 0.16);
       this.playTone(ctx, now + 0.12, 0.26, "sawtooth", 760, 190, 0.14);
     } else if (fusion === "thermal_shatter") {
-      // Ice freeze chime -> massive fiery shatter
       this.playTone(ctx, now, 0.16, "triangle", 1400, 2200, 0.18);
       this.playNoise(ctx, now + 0.09, 0.5, 2200, 120, 0.34, "lowpass");
       this.playTone(ctx, now + 0.1, 0.42, "sawtooth", 180, 38, 0.3);
     } else {
-      // Cryo conduit resonant storm pulse
       this.playTone(ctx, now, 0.5, "triangle", 520, 240, 0.22);
       this.playTone(ctx, now + 0.04, 0.42, "sawtooth", 880, 310, 0.16);
       this.playNoise(ctx, now, 0.45, 2800, 900, 0.2, "bandpass");
     }
+  }
+
+  public playBonk(intensity = 1): void {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - this.lastBonkTime < 0.06) return;
+    this.lastBonkTime = now;
+    const pitch = 290 + Math.random() * 140;
+    const vol = Math.min(0.24, 0.13 * intensity);
+    // Comical hollow bonk + subtle boing drop
+    this.playTone(ctx, now, 0.11, "triangle", pitch, pitch * 0.42, vol);
+    this.playTone(ctx, now + 0.015, 0.09, "sine", pitch * 1.45, pitch * 0.72, vol * 0.65);
+  }
+
+  public playThud(): void {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - this.lastBonkTime < 0.05) return;
+    this.lastBonkTime = now;
+    this.playTone(ctx, now, 0.12, "sine", 165, 55, 0.22);
+    this.playNoise(ctx, now, 0.08, 420, 140, 0.14, "lowpass");
+  }
+
+  public playYeet(): void {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 0.2, "sine", 240, 720, 0.14);
+    this.playNoise(ctx, now, 0.16, 800, 2400, 0.1, "bandpass");
+  }
+
+  public playBuddyPop(): void {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 0.14, "triangle", 320, 680, 0.15);
   }
 
   public playHit(crit = false): void {
@@ -111,7 +146,6 @@ class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
     if (rarity === "legendary") {
-      // Iconic heroic 3-note chime
       this.playTone(ctx, now, 0.3, "triangle", 523.25, 523.25, 0.22);
       this.playTone(ctx, now + 0.1, 0.34, "triangle", 659.25, 659.25, 0.24);
       this.playTone(ctx, now + 0.2, 0.55, "sine", 1046.5, 1046.5, 0.28);

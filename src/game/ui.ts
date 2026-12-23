@@ -34,7 +34,6 @@ export class GameUI {
   private gearOpen = false;
   private inspectContext: { item: GearItem; lootId?: string; bagIndex?: number } | null = null;
 
-  // DOM refs
   private topTierEl!: HTMLElement;
   private topWaveEl!: HTMLElement;
   private topHpFill!: HTMLElement;
@@ -160,6 +159,10 @@ export class GameUI {
         </div>
 
         <div class="touch-right-cluster">
+          <div class="stick-zone right" id="aimStick">
+            <div class="stick-base"><div class="stick-knob" id="aimKnob"></div></div>
+            <span class="stick-label">AIM</span>
+          </div>
           <div class="touch-spells">
             <button class="t-btn fire" data-spell="fire">
               <span class="t-title">FIRE</span>
@@ -181,18 +184,14 @@ export class GameUI {
               <div class="cd-overlay"></div>
             </button>
           </div>
-          <div class="stick-zone right" id="aimStick">
-            <div class="stick-base"><div class="stick-knob" id="aimKnob"></div></div>
-            <span class="stick-label">AIM</span>
-          </div>
         </div>
       </div>
 
       <div class="overlay" id="titleOverlay">
         <div class="panel title-panel">
-          <div class="eyebrow">DARK FANTASY ARPG PROTOTYPE</div>
+          <div class="eyebrow">CO-OP CHAOS ARPG · MILESTONE 2</div>
           <h1>CRYPTFALL</h1>
-          <p class="subtitle">Zero campaign. Pure tiered dungeon farming, elemental Ability Fusion, and lottery gear.</p>
+          <p class="subtitle">Pure tiered dungeon farming, ragdoll spell physics, and Co-op Ability Fusion with your clumsy wizard buddy Pip!</p>
           <div class="fusion-legend">
             <div><strong style="color:#fb923c">Fire + Lightning</strong> = Plasma Storm</div>
             <div><strong style="color:#f472b6">Fire + Frost</strong> = Thermal Shatter</div>
@@ -205,7 +204,7 @@ export class GameUI {
           <button class="primary-btn" id="btnStartRun">ENTER DUNGEON</button>
           <div class="controls-hint">
             <span><strong>PC:</strong> WASD Move · Mouse Aim · 1/2/3 or LMB/RMB/Q Spells · Space Dodge · F Loot · I Gear</span>
-            <span><strong>Pad / Phone:</strong> Twin-Stick Aim + Spell Buttons</span>
+            <span><strong>Pad / Phone:</strong> Twin-Stick Aim + Spell Buttons (Optimized for Landscape!)</span>
           </div>
         </div>
       </div>
@@ -295,19 +294,17 @@ export class GameUI {
     this.gearModal = hud.querySelector("#gearModal")!;
     this.gearBody = hud.querySelector("#gearBody")!;
 
-    // Collect spell buttons (both desktop bar and touch cluster)
     const keys = ["fire", "lightning", "frost", "dodge"];
     for (const k of keys) this.spellButtons.set(k, []);
 
     hud.querySelectorAll<HTMLElement>("[data-spell]").forEach((btn) => {
       const sp = btn.dataset.spell as SpellId;
       this.spellButtons.get(sp)?.push(btn);
-      const fireAction = (e: Event) => {
+      btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         e.stopPropagation();
         this.engine.input.triggerSpell(sp);
-      };
-      btn.addEventListener("pointerdown", fireAction);
+      });
     });
 
     hud.querySelectorAll<HTMLElement>('[data-action="dodge"]').forEach((btn) => {
@@ -319,7 +316,6 @@ export class GameUI {
       });
     });
 
-    // Header buttons
     hud.querySelector("#btnGear")!.addEventListener("click", () => this.toggleGearModal());
     this.btnTouch.addEventListener("click", () => {
       this.touchMode = !this.touchMode;
@@ -332,15 +328,13 @@ export class GameUI {
       this.btnMute.classList.toggle("active", next);
     });
 
-    // Start / Victory / Defeat buttons
     hud.querySelector("#btnStartRun")!.addEventListener("click", () => {
       this.titleOverlay.classList.add("hidden");
       this.engine.startRun(this.engine.save.selectedTier);
     });
     this.btnNextTier.addEventListener("click", () => {
       this.victoryOverlay.classList.add("hidden");
-      const nextTier = (this.latestHud?.tier ?? 1) + 1;
-      this.engine.startRun(nextTier);
+      this.engine.startRun((this.latestHud?.tier ?? 1) + 1);
     });
     hud.querySelector("#btnReplayTier")!.addEventListener("click", () => {
       this.victoryOverlay.classList.add("hidden");
@@ -353,7 +347,6 @@ export class GameUI {
     });
     hud.querySelector("#btnDefeatGear")!.addEventListener("click", () => this.openGearModal());
 
-    // Modal closes
     hud.querySelector("#btnCloseCompare")!.addEventListener("click", () => this.closeCompareModal());
     hud.querySelector("#btnCloseGear")!.addEventListener("click", () => this.closeGearModal());
   }
@@ -367,10 +360,10 @@ export class GameUI {
       const zone = this.root.querySelector<HTMLElement>(zoneId)!;
       const knob = this.root.querySelector<HTMLElement>(knobId)!;
       let activeId: number | null = null;
-      const maxR = 36;
 
       const updateFromPoint = (clientX: number, clientY: number) => {
         const rect = zone.getBoundingClientRect();
+        const maxR = Math.max(24, rect.width * 0.34);
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         let dx = clientX - cx;
@@ -424,8 +417,6 @@ export class GameUI {
     this.btnTouch.classList.toggle("active", this.touchMode);
   }
 
-  // ==================== ENGINE CALLBACKS ====================
-
   public onSaveChanged(save: SaveData, stats: PlayerStats): void {
     this.latestSave = save;
     this.latestStats = stats;
@@ -457,7 +448,7 @@ export class GameUI {
 
     this.topTierEl.textContent = "TIER " + hud.tier;
     this.topWaveEl.textContent =
-      hud.wave >= hud.totalWaves ? "BOSS WAVE" : "Wave " + hud.wave + "/" + (hud.totalWaves - 1) + " · " + hud.enemiesRemaining;
+      hud.wave >= hud.totalWaves ? "BOSS WAVE" : "W" + hud.wave + "/" + (hud.totalWaves - 1) + " · " + hud.enemiesRemaining;
     const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
     this.topHpFill.style.width = hpPct + "%";
     this.topHpText.textContent = hud.hp + " / " + hud.maxHp;
@@ -465,7 +456,6 @@ export class GameUI {
     this.topBagBadge.textContent = String(hud.bagCount);
     this.topGamepadEl.classList.toggle("hidden", !hud.gamepadConnected);
 
-    // Boss bar
     if (hud.boss) {
       this.bossBarWrap.classList.remove("hidden");
       this.bossNameEl.textContent = hud.boss.name;
@@ -475,27 +465,25 @@ export class GameUI {
       this.bossBarWrap.classList.add("hidden");
     }
 
-    // Prime banner & fusion badges
+    // Prime banner (Player OR Co-op Buddy Pip!)
     const fusionReady = hud.cooldowns.fusion <= 0;
-    if (hud.primed && fusionReady) {
-      const el = hud.primed.element;
+    const activePrime = hud.primed ?? hud.buddyPrimed;
+    const isBuddyPrime = !hud.primed && Boolean(hud.buddyPrimed);
+
+    if (activePrime && fusionReady) {
+      const el = activePrime.element;
       const others = (["fire", "lightning", "frost"] as SpellId[]).filter((s) => s !== el);
       this.primeBanner.classList.remove("hidden");
-      this.primeText.textContent =
-        "PRIMED: " +
-        ELEMENT_COLORS[el].label +
-        " — cast " +
-        ELEMENT_COLORS[others[0]].label +
-        " or " +
-        ELEMENT_COLORS[others[1]].label +
-        " to FUSE!";
-      this.primeBarFill.style.backgroundColor = ELEMENT_COLORS[el].hex;
-      this.primeBarFill.style.width = (hud.primed.remaining / hud.primed.duration) * 100 + "%";
+      this.primeBanner.classList.toggle("coop-prime", isBuddyPrime);
+      this.primeText.textContent = isBuddyPrime
+        ? "PIP PRIMED: " + ELEMENT_COLORS[el].label + " — cast " + ELEMENT_COLORS[others[0]].label + " or " + ELEMENT_COLORS[others[1]].label + " to CO-OP FUSE!"
+        : "PRIMED: " + ELEMENT_COLORS[el].label + " — cast " + ELEMENT_COLORS[others[0]].label + " or " + ELEMENT_COLORS[others[1]].label + " to FUSE!";
+      this.primeBarFill.style.backgroundColor = isBuddyPrime ? "#34d399" : ELEMENT_COLORS[el].hex;
+      this.primeBarFill.style.width = (activePrime.remaining / activePrime.duration) * 100 + "%";
     } else {
       this.primeBanner.classList.add("hidden");
     }
 
-    // Update spell cooldown overlays & fusion badges
     const cdMap: Record<string, [number, number]> = {
       fire: [hud.cooldowns.fire, hud.cooldowns.fireMax],
       lightning: [hud.cooldowns.lightning, hud.cooldowns.lightningMax],
@@ -513,12 +501,14 @@ export class GameUI {
         const fuseTag = btn.querySelector<HTMLElement>(".fuse-tag");
         if (fuseTag && key !== "dodge") {
           const sp = key as SpellId;
-          const canFuse = hud.primed && hud.primed.element !== sp && fusionReady;
-          if (canFuse && hud.primed) {
-            const fusionId = getFusionForPair(hud.primed.element, sp);
+          const canSelfFuse = hud.primed && hud.primed.element !== sp && fusionReady;
+          const canCoopFuse = !canSelfFuse && hud.buddyPrimed && hud.buddyPrimed.element !== sp && fusionReady;
+          if (canSelfFuse || canCoopFuse) {
+            const sourceEl = canSelfFuse ? hud.primed!.element : hud.buddyPrimed!.element;
+            const fusionId = getFusionForPair(sourceEl, sp);
             btn.classList.add("fuse-ready");
             fuseTag.classList.remove("hidden");
-            fuseTag.textContent = fusionId ? "FUSE!" : "";
+            fuseTag.textContent = fusionId ? (canCoopFuse ? "CO-OP!" : "FUSE!") : "";
           } else {
             btn.classList.remove("fuse-ready");
             fuseTag.classList.add("hidden");
@@ -528,7 +518,6 @@ export class GameUI {
       }
     }
 
-    // Overlays
     this.titleOverlay.classList.toggle("hidden", hud.state !== "title");
     if (hud.state === "victory" && !this.gearOpen && !this.inspectContext) {
       this.victoryOverlay.classList.remove("hidden");
@@ -545,7 +534,6 @@ export class GameUI {
       this.defeatOverlay.classList.add("hidden");
     }
 
-    // Render clickable floating loot name pills
     this.renderLootPills(hud);
   }
 
@@ -581,15 +569,17 @@ export class GameUI {
     }
   }
 
-  public onComboBanner(fusion: FusionId): void {
+  public onComboBanner(fusion: FusionId, isCoop = false): void {
     const info = FUSION_INFO[fusion];
+    const title = isCoop ? "CO-OP " + info.name : info.name;
+    const sub = isCoop ? "CO-OP FUSION · YOU + PIP · " + info.subtitle : info.subtitle;
     this.comboBanner.innerHTML =
       '<div class="combo-title" style="color:' +
-      info.color +
+      (isCoop ? "#34d399" : info.color) +
       '">' +
-      info.name +
+      title +
       '</div><div class="combo-sub">' +
-      info.subtitle +
+      sub +
       "</div>";
     this.comboBanner.classList.remove("hidden");
     this.comboBanner.classList.remove("pop");
@@ -599,7 +589,7 @@ export class GameUI {
     if (this.comboTimer !== null) window.clearTimeout(this.comboTimer);
     this.comboTimer = window.setTimeout(() => {
       this.comboBanner.classList.add("hidden");
-    }, 1250);
+    }, 1350);
   }
 
   public onFloatingText(screenX: number, screenY: number, text: string, color: string, big = false): void {
@@ -613,7 +603,15 @@ export class GameUI {
     window.setTimeout(() => el.remove(), 750);
   }
 
-  // ==================== LOOT COMPARE & GEAR MODALS ====================
+  public onBuddySpeech(screenX: number, screenY: number, text: string): void {
+    const el = document.createElement("div");
+    el.className = "buddy-bubble";
+    el.textContent = "Pip: " + text;
+    el.style.left = Math.max(70, Math.min(window.innerWidth - 70, screenX)) + "px";
+    el.style.top = Math.max(54, Math.min(window.innerHeight - 80, screenY)) + "px";
+    this.floatLayer.appendChild(el);
+    window.setTimeout(() => el.remove(), 1750);
+  }
 
   public openCompareModal(item: GearItem, lootId?: string, bagIndex?: number): void {
     this.inspectContext = { item, lootId, bagIndex };
@@ -678,9 +676,7 @@ export class GameUI {
   public closeCompareModal(): void {
     this.inspectContext = null;
     this.compareModal.classList.add("hidden");
-    if (!this.gearOpen) {
-      this.engine.setUiBlocksCombat(false);
-    }
+    if (!this.gearOpen) this.engine.setUiBlocksCombat(false);
     if (this.gearOpen) this.renderGearModal();
   }
 
@@ -701,9 +697,7 @@ export class GameUI {
   public closeGearModal(): void {
     this.gearOpen = false;
     this.gearModal.classList.add("hidden");
-    if (!this.inspectContext) {
-      this.engine.setUiBlocksCombat(false);
-    }
+    if (!this.inspectContext) this.engine.setUiBlocksCombat(false);
   }
 
   private renderGearModal(): void {

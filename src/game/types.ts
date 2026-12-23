@@ -52,11 +52,11 @@ export interface GearItem {
 export interface PlayerStats {
   spellPower: number;
   maxHp: number;
-  critChance: number; // 0..0.75
-  cooldownReduction: number; // 0..0.55
-  moveSpeed: number; // multiplier 1.0+
-  fusionDamage: number; // multiplier 1.0+
-  areaSize: number; // multiplier 1.0+
+  critChance: number;
+  cooldownReduction: number;
+  moveSpeed: number;
+  fusionDamage: number;
+  areaSize: number;
   lifeOnKill: number;
   legendaries: Set<LegendaryPerkId>;
 }
@@ -110,6 +110,11 @@ export interface HudSnapshot {
     fusionMax: number;
   };
   primed: {
+    element: ElementType;
+    remaining: number;
+    duration: number;
+  } | null;
+  buddyPrimed: {
     element: ElementType;
     remaining: number;
     duration: number;

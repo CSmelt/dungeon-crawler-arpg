@@ -8,8 +8,9 @@ let ui!: GameUI;
 
 const engine = new DungeonEngine(app, {
   onHudUpdate: (hud) => ui?.onHudUpdate(hud),
-  onComboBanner: (fusion) => ui?.onComboBanner(fusion),
+  onComboBanner: (fusion, isCoop) => ui?.onComboBanner(fusion, isCoop),
   onFloatingText: (x, y, text, color, big) => ui?.onFloatingText(x, y, text, color, big),
+  onBuddySpeech: (x, y, text) => ui?.onBuddySpeech(x, y, text),
   onInspectLoot: (lootId, item) => ui?.openCompareModal(item, lootId),
   onToggleGear: () => ui?.toggleGearModal(),
   onSaveChanged: (save, stats) => ui?.onSaveChanged(save, stats),
