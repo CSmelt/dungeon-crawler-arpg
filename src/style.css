@@ -1440,3 +1440,9 @@ h3 {
   .char-detail .item-card .leg-line,
   .char-detail .item-card .legendary-line { display: none; }
 }
+
+/* Subtle 50% retro-crisp finish on the 3D WebGL canvas only (HTML HUD & modals stay native-res sharp) */
+#app > canvas.game-canvas {
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}

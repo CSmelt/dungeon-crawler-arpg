@@ -4,6 +4,7 @@ import { InputManager } from "./input";
 import { computePlayerStats, generateGearItem, loadSaveData, saveSaveData } from "./loot";
 import {
   applyGearTint,
+  createCryptArchBay,
   createEnemyRig,
   createLootBeamMesh,
   createPillarProp,
@@ -292,11 +293,12 @@ export class DungeonEngine {
       antialias: false,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.computeRetroPixelRatio());
     this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
-    this.renderer.setClearColor(0x090b10, 1);
+    this.renderer.setClearColor(0x0b0a10, 1);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.32;
+    this.renderer.toneMappingExposure = 1.28;
+    this.renderer.domElement.className = "game-canvas";
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -350,12 +352,25 @@ export class DungeonEngine {
     return 36;
   }
 
+  /**
+   * Subtle 50% retro-crisp internal resolution scale (~640x360-class on mobile landscape,
+   * ~740x460 on 1280x800 desktop) upscaled with crisp pixelated CSS while HTML UI stays full-res.
+   */
+  private computeRetroPixelRatio(): number {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const targetLongEdge = w <= 960 ? 640 : 760;
+    const ratio = targetLongEdge / Math.max(w, h, 320);
+    return Math.max(0.55, Math.min(0.65, ratio));
+  }
+
   private handleResize = (): void => {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.fov = this.computeCameraFov(w, h);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(this.computeRetroPixelRatio());
     this.renderer.setSize(w, h);
   };
 
@@ -365,11 +380,12 @@ export class DungeonEngine {
   };
 
   private buildDungeonRoom(): void {
-    const hemi = new THREE.HemisphereLight(0x6e85b8, 0x262a38, 1.55);
+    // Warm classic raid-crypt lighting (cool upper stone bounce + warm amber torchlight key)
+    const hemi = new THREE.HemisphereLight(0x8899cc, 0x3b2c24, 1.45);
     this.scene.add(hemi);
 
-    const dir = new THREE.DirectionalLight(0xa3b8e8, 1.05);
-    dir.position.set(-12, 24, 14);
+    const dir = new THREE.DirectionalLight(0xffdfb8, 1.05);
+    dir.position.set(-10, 24, 14);
     this.scene.add(dir);
 
     const floorSize = ARENA_HALF * 2 + 2;
@@ -377,8 +393,8 @@ export class DungeonEngine {
       new THREE.PlaneGeometry(floorSize, floorSize),
       new THREE.MeshStandardMaterial({
         map: this.textures.floor,
-        roughness: 0.92,
-        metalness: 0.05,
+        roughness: 0.88,
+        metalness: 0.06,
       })
     );
     floor.rotation.x = -Math.PI / 2;
@@ -386,23 +402,50 @@ export class DungeonEngine {
 
     const wallMat = new THREE.MeshStandardMaterial({
       map: this.textures.wall,
-      roughness: 0.92,
-      flatShading: true,
+      roughness: 0.9,
+      flatShading: false,
     });
-    const wallH = 4.6;
+    const wallH = 5.2;
     const wallT = 1.4;
     const span = ARENA_HALF * 2 + wallT * 2;
 
     const north = new THREE.Mesh(new THREE.BoxGeometry(span, wallH, wallT), wallMat);
     north.position.set(0, wallH / 2, -ARENA_HALF - wallT / 2);
-    const south = new THREE.Mesh(new THREE.BoxGeometry(span, 1.3, wallT), wallMat);
-    south.position.set(0, 0.65, ARENA_HALF + wallT / 2);
+    const south = new THREE.Mesh(new THREE.BoxGeometry(span, 1.25, wallT), wallMat);
+    south.position.set(0, 0.625, ARENA_HALF + wallT / 2);
     const west = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, span), wallMat);
     west.position.set(-ARENA_HALF - wallT / 2, wallH / 2, 0);
     const east = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, span), wallMat);
     east.position.set(ARENA_HALF + wallT / 2, wallH / 2, 0);
     this.scene.add(north, south, west, east);
 
+    // Carved vaulted stone crypt arches & rounded columns lining North, West, and East walls
+    const bayWidth = 6.8;
+    const bayOffsets = [-13.6, -6.8, 0, 6.8, 13.6];
+    for (let i = 0; i < bayOffsets.length; i++) {
+      const off = bayOffsets[i];
+      // North wall arches (torches in bays 0, 2, 4 -> rich warm pools across crypt)
+      const nBay = createCryptArchBay(this.textures, bayWidth, wallH, i === 0 || i === 2 || i === 4);
+      nBay.group.position.set(off, 0, -ARENA_HALF);
+      this.scene.add(nBay.group);
+      if (nBay.torch) this.torches.push(nBay.torch);
+
+      // West wall arches (torches in bays 1, 3)
+      const wBay = createCryptArchBay(this.textures, bayWidth, wallH, i === 1 || i === 3);
+      wBay.group.position.set(-ARENA_HALF, 0, off);
+      wBay.group.rotation.y = Math.PI / 2;
+      this.scene.add(wBay.group);
+      if (wBay.torch) this.torches.push(wBay.torch);
+
+      // East wall arches (torches in bays 1, 3)
+      const eBay = createCryptArchBay(this.textures, bayWidth, wallH, i === 1 || i === 3);
+      eBay.group.position.set(ARENA_HALF, 0, off);
+      eBay.group.rotation.y = -Math.PI / 2;
+      this.scene.add(eBay.group);
+      if (eBay.torch) this.torches.push(eBay.torch);
+    }
+
+    // Interior rounded carved stone columns
     const pillarCoords: [number, number][] = [
       [-8.5, -7.5],
       [8.5, -7.5],
@@ -414,6 +457,11 @@ export class DungeonEngine {
       p.position.set(x, 0, z);
       this.scene.add(p);
       this.obstacles.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.95, maxZ: z + 0.95 });
+
+      // Warm wall-mounted torch on front face of each interior column
+      const pt = createWallTorch(new THREE.Vector3(x, 2.55, z + 0.68), 0, 32);
+      this.scene.add(pt.group);
+      this.torches.push(pt);
     }
 
     const sarcCoords: [number, number][] = [
@@ -425,25 +473,6 @@ export class DungeonEngine {
       s.position.set(x, 0, z);
       this.scene.add(s);
       this.obstacles.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 1.45, maxZ: z + 1.45 });
-    }
-
-    const torchSpecs: { pos: THREE.Vector3; rot: number }[] = [
-      { pos: new THREE.Vector3(-9, 2.7, -ARENA_HALF + 0.05), rot: 0 },
-      { pos: new THREE.Vector3(0, 2.7, -ARENA_HALF + 0.05), rot: 0 },
-      { pos: new THREE.Vector3(9, 2.7, -ARENA_HALF + 0.05), rot: 0 },
-      { pos: new THREE.Vector3(-ARENA_HALF + 0.05, 2.7, -8), rot: Math.PI / 2 },
-      { pos: new THREE.Vector3(-ARENA_HALF + 0.05, 2.7, 7), rot: Math.PI / 2 },
-      { pos: new THREE.Vector3(ARENA_HALF - 0.05, 2.7, -8), rot: -Math.PI / 2 },
-      { pos: new THREE.Vector3(ARENA_HALF - 0.05, 2.7, 7), rot: -Math.PI / 2 },
-      { pos: new THREE.Vector3(-8.5, 2.5, -6.78), rot: 0 },
-      { pos: new THREE.Vector3(8.5, 2.5, -6.78), rot: 0 },
-      { pos: new THREE.Vector3(-8.5, 2.5, 8.22), rot: 0 },
-      { pos: new THREE.Vector3(8.5, 2.5, 8.22), rot: 0 },
-    ];
-    for (const spec of torchSpecs) {
-      const t = createWallTorch(spec.pos, spec.rot);
-      this.scene.add(t.group);
-      this.torches.push(t);
     }
   }
 

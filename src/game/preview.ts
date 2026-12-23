@@ -32,7 +32,7 @@ export class CharacterPreview {
 
   private ensure(): void {
     if (this.renderer) return;
-    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -55,8 +55,8 @@ export class CharacterPreview {
     scene.add(rig.root);
 
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.15, 1.3, 0.22, 12),
-      new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: 0.9, flatShading: true })
+      new THREE.CylinderGeometry(1.15, 1.32, 0.24, 24),
+      new THREE.MeshStandardMaterial({ map: tex.pillar, color: 0x8a8594, roughness: 0.85, flatShading: false })
     );
     pedestal.position.y = -0.11;
     scene.add(pedestal);
