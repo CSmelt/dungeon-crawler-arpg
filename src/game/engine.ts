@@ -3,6 +3,7 @@ import { sound } from "./audio";
 import { InputManager } from "./input";
 import { computePlayerStats, generateGearItem, loadSaveData, saveSaveData } from "./loot";
 import {
+  applyGearTint,
   createEnemyRig,
   createLootBeamMesh,
   createPillarProp,
@@ -154,6 +155,7 @@ export interface EngineCallbacks {
   onBuddySpeech: (screenX: number, screenY: number, text: string) => void;
   onInspectLoot: (lootId: string, item: GearItem) => void;
   onToggleGear: () => void;
+  onTogglePause: () => void;
   onSaveChanged: (save: SaveData, stats: PlayerStats) => void;
 }
 
@@ -274,6 +276,7 @@ export class DungeonEngine {
 
   private rafId = 0;
   private lastFrame = 0;
+  private paused = false;
 
   constructor(container: HTMLElement, callbacks: EngineCallbacks) {
     this.container = container;
@@ -311,6 +314,7 @@ export class DungeonEngine {
     this.playerRig = createPlayerRig(this.textures, "player");
     this.playerRig.root.position.set(this.px, 0, this.pz);
     this.scene.add(this.playerRig.root);
+    this.refreshPlayerTint();
 
     this.buddyRig = createPlayerRig(this.textures, "buddy");
     this.buddyRig.root.position.set(this.bx, 0, this.bz);
@@ -326,6 +330,7 @@ export class DungeonEngine {
       onDodge: () => this.handleDodge(),
       onInteractLoot: () => this.interactNearestLoot(),
       onToggleGear: () => this.callbacks.onToggleGear(),
+      onTogglePause: () => this.callbacks.onTogglePause(),
     });
     this.input.uiBlocksCombat = true;
 
@@ -485,6 +490,7 @@ export class DungeonEngine {
     }
     this.clearArenaEntities();
     this.stats = computePlayerStats(this.save.equipped);
+    this.refreshPlayerTint();
     this.hp = this.stats.maxHp;
     this.px = 0;
     this.pz = 8;
@@ -526,6 +532,7 @@ export class DungeonEngine {
     this.wave = 1;
     this.runTime = 0;
     this.gameState = "playing";
+    this.paused = false;
     this.input.uiBlocksCombat = false;
     this.spawnWave(1);
     this.sayBuddy("LET'S GO!");
@@ -534,6 +541,43 @@ export class DungeonEngine {
 
   public setUiBlocksCombat(blocked: boolean): void {
     this.input.uiBlocksCombat = blocked || this.gameState === "title" || this.gameState === "defeat";
+  }
+
+  public setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.input.uiBlocksCombat = true;
+      this.input.touchMoveX = 0;
+      this.input.touchMoveZ = 0;
+    }
+  }
+
+  public isPaused(): boolean {
+    return this.paused;
+  }
+
+  public getState(): string {
+    return this.gameState;
+  }
+
+  /** Debug snapshot used by automated verification to confirm the simulation is frozen while paused. */
+  public getDebugSnapshot(): Record<string, number | string | boolean> {
+    return {
+      paused: this.paused,
+      state: this.gameState,
+      runTime: Number(this.runTime.toFixed(3)),
+      time: Number(this.time.toFixed(3)),
+      px: Number(this.px.toFixed(3)),
+      pz: Number(this.pz.toFixed(3)),
+      bx: Number(this.bx.toFixed(3)),
+      bz: Number(this.bz.toFixed(3)),
+      enemies: this.enemies.map((en) => en.x.toFixed(2) + "," + en.z.toFixed(2)).join("|"),
+      projectiles: this.projectiles.length,
+    };
+  }
+
+  private refreshPlayerTint(): void {
+    applyGearTint(this.playerRig, this.save.equipped.robe?.rarity ?? null, this.save.equipped.staff?.rarity ?? null);
   }
 
   public setMuted(muted: boolean): void {
@@ -558,6 +602,7 @@ export class DungeonEngine {
     }
     const oldMax = this.stats.maxHp;
     this.stats = computePlayerStats(this.save.equipped);
+    this.refreshPlayerTint();
     const hpDiff = this.stats.maxHp - oldMax;
     this.hp = Math.min(this.stats.maxHp, hpDiff > 0 ? this.hp + hpDiff : this.hp);
     this.persistSave();
@@ -577,6 +622,17 @@ export class DungeonEngine {
       this.hp = Math.min(this.stats.maxHp, this.hp + heal);
       this.spawnFloatingWorldText(this.px, 2.2, this.pz, "+" + item.salvageValue + " Dust  +" + heal + " HP", "#fbbf24");
     }
+    this.persistSave();
+    this.emitHud();
+  }
+
+  /** Recompute stats after the Character screen directly changed equipped slots (unequip / salvage equipped). */
+  public equipRefreshAfterManualChange(): void {
+    const oldMax = this.stats.maxHp;
+    this.stats = computePlayerStats(this.save.equipped);
+    this.hp = Math.min(this.stats.maxHp, this.stats.maxHp > oldMax ? this.hp + (this.stats.maxHp - oldMax) : this.hp);
+    this.refreshPlayerTint();
+    sound.playEquip();
     this.persistSave();
     this.emitHud();
   }
@@ -1783,9 +1839,16 @@ export class DungeonEngine {
     this.rafId = requestAnimationFrame(this.loop);
     const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    this.time += rawDt;
 
     this.input.update();
+
+    if (this.paused) {
+      // Fully frozen: no simulation, timers, or animation advance — only re-render the frozen scene.
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+
+    this.time += rawDt;
 
     for (const t of this.torches) {
       const flick = Math.sin(this.time * 11 + t.phase) * 2.2 + Math.cos(this.time * 19 + t.phase * 1.7) * 1.4;

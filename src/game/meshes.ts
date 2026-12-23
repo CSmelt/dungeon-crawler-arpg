@@ -16,6 +16,9 @@ export interface PlayerRig {
   primeRing: THREE.Mesh;
   primeOrb: THREE.Mesh;
   castArm: THREE.Group;
+  robeMat: THREE.MeshStandardMaterial;
+  hatAccentMat: THREE.MeshStandardMaterial;
+  staffOrbMat: THREE.MeshBasicMaterial;
   setPrime: (el: ElementType | null) => void;
 }
 
@@ -222,8 +225,41 @@ export function createPlayerRig(tex: DungeonTextures, variant: "player" | "buddy
     primeRing,
     primeOrb,
     castArm,
+    robeMat,
+    hatAccentMat,
+    staffOrbMat,
     setPrime,
   };
+}
+
+export const RARITY_TINT: Record<Rarity, number> = {
+  common: 0xd1d5db,
+  magic: 0x3b82f6,
+  rare: 0xfacc15,
+  legendary: 0xff8c1a,
+};
+
+export function applyGearTint(rig: PlayerRig, robe: Rarity | null, staff: Rarity | null): void {
+  if (rig.body.userData.baseRobe === undefined) {
+    rig.body.userData.baseRobe = rig.robeMat.color.getHex();
+    rig.body.userData.baseHat = rig.hatAccentMat.color.getHex();
+  }
+  if (robe) {
+    const c = new THREE.Color(RARITY_TINT[robe]);
+    if (robe === "common") rig.robeMat.color.setHex(rig.body.userData.baseRobe);
+    else rig.robeMat.color.copy(new THREE.Color(rig.body.userData.baseRobe)).lerp(c, 0.42);
+    rig.robeMat.emissive.copy(c);
+    rig.robeMat.emissiveIntensity = robe === "legendary" ? 0.32 : robe === "rare" ? 0.2 : robe === "magic" ? 0.14 : 0.03;
+    rig.hatAccentMat.color.copy(c);
+    rig.hatAccentMat.emissive.copy(c);
+    rig.hatAccentMat.emissiveIntensity = robe === "legendary" ? 0.55 : 0.22;
+  }
+  if (staff) {
+    const c = new THREE.Color(RARITY_TINT[staff]);
+    rig.staffOrbMat.color.copy(c);
+    rig.staffLight.color.copy(c);
+    rig.staffLight.intensity = staff === "legendary" ? 9 : staff === "rare" ? 7 : 5.5;
+  }
 }
 
 export type EnemyArchetype = "grunt" | "cultist" | "brute" | "boss";

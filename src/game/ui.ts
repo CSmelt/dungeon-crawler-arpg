@@ -1,10 +1,12 @@
 import { DungeonEngine } from "./engine";
 import { compareGearItems, GEAR_SLOTS, getSlotLabel } from "./loot";
+import { CharacterPreview } from "./preview";
 import {
   ELEMENT_COLORS,
   FUSION_INFO,
   FusionId,
   GearItem,
+  GearSlot,
   getFusionForPair,
   HudSnapshot,
   PlayerStats,
@@ -32,6 +34,17 @@ export class GameUI {
 
   private touchMode = false;
   private gearOpen = false;
+  private manualPaused = false;
+  private gearFromPause = false;
+  private compareOpen = false;
+  private preview: CharacterPreview | null = null;
+  private selectedBagIndex: number | null = null;
+  private selectedSlot: GearSlot | null = null;
+  private pauseOverlay!: HTMLElement;
+  private pauseMetaEl!: HTMLElement;
+  private btnPauseSound!: HTMLButtonElement;
+  private charDetailEl!: HTMLElement;
+  private previewHost!: HTMLElement;
   private inspectContext: { item: GearItem; lootId?: string; bagIndex?: number } | null = null;
 
   private topTierEl!: HTMLElement;
@@ -103,7 +116,8 @@ export class GameUI {
         <div class="top-right">
           <span class="gamepad-badge hidden" id="topGamepad">PAD</span>
           <div class="dust-pill" id="topDust" title="Arcane Dust">0</div>
-          <button class="icon-btn" id="btnGear" title="Gear &amp; Bag (I)">
+          <button class="icon-btn" id="btnPause" title="Pause (Esc / P)">⏸</button>
+          <button class="icon-btn" id="btnGear" title="Character &amp; Gear (I)">
             Gear <span class="badge" id="topBagBadge">0</span>
           </button>
           <button class="icon-btn" id="btnTouch" title="Toggle Touch Controls">Touch</button>
@@ -245,13 +259,43 @@ export class GameUI {
         </div>
       </div>
 
+      <div class="overlay hidden pause-overlay" id="pauseOverlay">
+        <div class="panel pause-panel">
+          <div class="eyebrow">GAME PAUSED</div>
+          <h2>PAUSED</h2>
+          <p class="subtitle" id="pauseMeta">Tier 1</p>
+          <div class="pause-menu">
+            <button class="primary-btn" id="btnResume">▶ RESUME</button>
+            <button class="secondary-btn" id="btnPauseRestart">↻ RESTART TIER</button>
+            <button class="secondary-btn" id="btnPauseSound">🔊 SOUND ON</button>
+            <button class="secondary-btn" id="btnPauseGear">⚔ CHARACTER &amp; GEAR</button>
+          </div>
+          <div class="controls-hint"><span>Esc / P / Start to resume</span></div>
+        </div>
+      </div>
+
       <div class="overlay hidden" id="gearModal">
-        <div class="panel modal-panel wide">
+        <div class="panel char-panel">
           <div class="modal-header">
-            <h3>GEAR &amp; BAG</h3>
+            <h3>CHARACTER &amp; GEAR <span class="paused-tag">⏸ PAUSED</span></h3>
             <button class="close-btn" id="btnCloseGear">✕</button>
           </div>
-          <div id="gearBody"></div>
+          <div class="char-layout">
+            <section class="char-paperdoll" id="gearBody">
+              <div class="pd-col" id="pdLeft"></div>
+              <div class="pd-stage">
+                <div class="preview-host" id="previewHost"></div>
+                <div class="preview-hint">Drag to rotate</div>
+              </div>
+              <div class="pd-col" id="pdRight"></div>
+            </section>
+            <section class="char-stats" id="charStats"></section>
+            <section class="char-bag">
+              <div class="bag-head" id="bagHead"></div>
+              <div class="bag-grid char-bag-grid" id="charBag"></div>
+              <div class="char-detail" id="charDetail"></div>
+            </section>
+          </div>
         </div>
       </div>
     `;
@@ -293,6 +337,11 @@ export class GameUI {
     this.compareBody = hud.querySelector("#compareBody")!;
     this.gearModal = hud.querySelector("#gearModal")!;
     this.gearBody = hud.querySelector("#gearBody")!;
+    this.pauseOverlay = hud.querySelector("#pauseOverlay")!;
+    this.pauseMetaEl = hud.querySelector("#pauseMeta")!;
+    this.btnPauseSound = hud.querySelector("#btnPauseSound")!;
+    this.charDetailEl = hud.querySelector("#charDetail")!;
+    this.previewHost = hud.querySelector("#previewHost")!;
 
     const keys = ["fire", "lightning", "frost", "dodge"];
     for (const k of keys) this.spellButtons.set(k, []);
@@ -317,6 +366,21 @@ export class GameUI {
     });
 
     hud.querySelector("#btnGear")!.addEventListener("click", () => this.toggleGearModal());
+    hud.querySelector("#btnPause")!.addEventListener("click", () => this.togglePause());
+    hud.querySelector("#btnResume")!.addEventListener("click", () => this.resumeFromPauseMenu());
+    hud.querySelector("#btnPauseRestart")!.addEventListener("click", () => {
+      const tier = this.latestHud?.tier ?? this.engine.save.selectedTier;
+      this.manualPaused = false;
+      this.gearFromPause = false;
+      if (this.gearOpen) this.closeGearModal();
+      this.engine.startRun(tier);
+      this.syncPause();
+    });
+    this.btnPauseSound.addEventListener("click", () => {
+      this.engine.setMuted(!this.engine.save.muted);
+      this.syncSoundButtons();
+    });
+    hud.querySelector("#btnPauseGear")!.addEventListener("click", () => this.openGearModal(true));
     this.btnTouch.addEventListener("click", () => {
       this.touchMode = !this.touchMode;
       this.applyTouchMode();
@@ -324,8 +388,7 @@ export class GameUI {
     this.btnMute.addEventListener("click", () => {
       const next = !this.engine.save.muted;
       this.engine.setMuted(next);
-      this.btnMute.textContent = next ? "Muted" : "SFX";
-      this.btnMute.classList.toggle("active", next);
+      this.syncSoundButtons();
     });
 
     hud.querySelector("#btnStartRun")!.addEventListener("click", () => {
@@ -420,8 +483,7 @@ export class GameUI {
   public onSaveChanged(save: SaveData, stats: PlayerStats): void {
     this.latestSave = save;
     this.latestStats = stats;
-    this.btnMute.textContent = save.muted ? "Muted" : "SFX";
-    this.btnMute.classList.toggle("active", save.muted);
+    this.syncSoundButtons();
     this.renderTierSelector();
     if (this.gearOpen) this.renderGearModal();
   }
@@ -518,8 +580,13 @@ export class GameUI {
       }
     }
 
+    if ((hud.state === "title" || hud.state === "defeat") && this.manualPaused) {
+      this.manualPaused = false;
+      this.syncPause();
+    }
+    const pauseMenuShown = !this.pauseOverlay.classList.contains("hidden");
     this.titleOverlay.classList.toggle("hidden", hud.state !== "title");
-    if (hud.state === "victory" && !this.gearOpen && !this.inspectContext) {
+    if (hud.state === "victory" && !this.gearOpen && !this.inspectContext && !pauseMenuShown) {
       this.victoryOverlay.classList.remove("hidden");
       this.victoryMetaEl.textContent =
         "Tier " + hud.tier + " cleared in " + formatTime(hud.runTime) + " · Tier " + (hud.tier + 1) + " unlocked!";
@@ -528,7 +595,7 @@ export class GameUI {
       this.victoryOverlay.classList.add("hidden");
     }
 
-    if (hud.state === "defeat" && !this.gearOpen && !this.inspectContext) {
+    if (hud.state === "defeat" && !this.gearOpen && !this.inspectContext && !pauseMenuShown) {
       this.defeatOverlay.classList.remove("hidden");
     } else if (hud.state !== "defeat") {
       this.defeatOverlay.classList.add("hidden");
@@ -615,9 +682,10 @@ export class GameUI {
 
   public openCompareModal(item: GearItem, lootId?: string, bagIndex?: number): void {
     this.inspectContext = { item, lootId, bagIndex };
+    this.compareOpen = true;
     this.victoryOverlay.classList.add("hidden");
     this.compareModal.classList.remove("hidden");
-    this.engine.setUiBlocksCombat(true);
+    this.syncPause();
 
     const equipped = this.engine.save.equipped[item.slot];
     const diffs = compareGearItems(item, equipped);
@@ -675,84 +743,273 @@ export class GameUI {
 
   public closeCompareModal(): void {
     this.inspectContext = null;
+    this.compareOpen = false;
     this.compareModal.classList.add("hidden");
-    if (!this.gearOpen) this.engine.setUiBlocksCombat(false);
     if (this.gearOpen) this.renderGearModal();
+    this.syncPause();
   }
 
   public toggleGearModal(): void {
+    if (this.compareOpen) return;
     if (this.gearOpen) this.closeGearModal();
-    else this.openGearModal();
+    else this.openGearModal(this.manualPaused);
   }
 
-  public openGearModal(): void {
+  public openGearModal(fromPause = false): void {
+    if (this.gearOpen) return;
+    const st = this.engine.getState();
+    if (st === "title") return;
     this.gearOpen = true;
+    this.gearFromPause = fromPause;
+    this.selectedBagIndex = null;
+    this.selectedSlot = null;
     this.victoryOverlay.classList.add("hidden");
     this.defeatOverlay.classList.add("hidden");
     this.gearModal.classList.remove("hidden");
-    this.engine.setUiBlocksCombat(true);
     this.renderGearModal();
+    if (!this.preview) this.preview = new CharacterPreview(this.previewHost);
+    this.preview.setGear(this.engine.save.equipped);
+    this.preview.start();
+    this.syncPause();
   }
 
   public closeGearModal(): void {
+    if (!this.gearOpen) return;
     this.gearOpen = false;
+    this.gearFromPause = false;
     this.gearModal.classList.add("hidden");
-    if (!this.inspectContext) this.engine.setUiBlocksCombat(false);
+    this.preview?.stop();
+    this.syncPause();
+  }
+
+  // ==================== PAUSE ====================
+
+  private canPause(): boolean {
+    const st = this.engine.getState();
+    return st === "playing" || st === "victory";
+  }
+
+  public togglePause(): void {
+    // Esc / P / Start / Pause button: close the topmost menu first, otherwise toggle manual pause.
+    if (this.compareOpen) {
+      this.closeCompareModal();
+      return;
+    }
+    if (this.gearOpen) {
+      this.closeGearModal();
+      return;
+    }
+    if (this.manualPaused) {
+      this.resumeFromPauseMenu();
+      return;
+    }
+    if (!this.canPause()) return;
+    this.manualPaused = true;
+    this.syncPause();
+  }
+
+  private resumeFromPauseMenu(): void {
+    this.manualPaused = false;
+    this.syncPause();
+  }
+
+  private syncPause(): void {
+    const st = this.engine.getState();
+    if (st === "title" || st === "defeat") this.manualPaused = false;
+    const modalPaused = this.gearOpen || this.compareOpen;
+    const isPaused = this.manualPaused || modalPaused;
+    this.engine.setPaused(isPaused);
+    this.engine.setUiBlocksCombat(isPaused);
+    const showPauseMenu = this.manualPaused && !this.gearOpen && !this.compareOpen;
+    this.pauseOverlay.classList.toggle("hidden", !showPauseMenu);
+    if (showPauseMenu) {
+      const h = this.latestHud;
+      this.pauseMetaEl.textContent = h
+        ? "Tier " + h.tier + " · " + (h.wave >= h.totalWaves ? "Boss wave" : "Wave " + h.wave + "/" + (h.totalWaves - 1))
+        : "";
+    }
+    this.syncSoundButtons();
+  }
+
+  private syncSoundButtons(): void {
+    const muted = this.engine.save.muted;
+    this.btnMute.textContent = muted ? "Muted" : "SFX";
+    this.btnMute.classList.toggle("active", muted);
+    if (this.btnPauseSound) this.btnPauseSound.textContent = muted ? "🔇 SOUND OFF" : "🔊 SOUND ON";
+  }
+
+  private slotIcon(slot: GearSlot): string {
+    return slot === "staff" ? "🪄" : slot === "robe" ? "🧥" : slot === "ring" ? "💍" : "📿";
   }
 
   private renderGearModal(): void {
     const save = this.latestSave ?? this.engine.save;
     const stats = this.latestStats ?? this.engine.stats;
 
-    const equippedHtml = GEAR_SLOTS.map((slot) => {
+    const slotHtml = (slot: GearSlot) => {
       const it = save.equipped[slot];
+      const rar = it ? it.rarity : "empty";
+      const col = it ? RARITY_COLORS[it.rarity].hex : "#64748b";
       return `
-        <div class="slot-box">
-          <div class="slot-title">${getSlotLabel(slot)}</div>
-          ${it ? this.renderItemCardHtml(it) : '<div class="empty-card">Empty Slot</div>'}
-        </div>
+        <button class="pd-slot rarity-${rar}${this.selectedSlot === slot ? " selected" : ""}" data-slot="${slot}">
+          <span class="pd-icon">${this.slotIcon(slot)}</span>
+          <span class="pd-slotname">${getSlotLabel(slot)}</span>
+          <span class="pd-itemname" style="color:${col}">${it ? escapeHtml(it.name) : "Empty"}</span>
+        </button>
       `;
-    }).join("");
+    };
+    this.gearModal.querySelector("#pdLeft")!.innerHTML = slotHtml("staff") + slotHtml("robe");
+    this.gearModal.querySelector("#pdRight")!.innerHTML = slotHtml("ring") + slotHtml("amulet");
 
-    const bagHtml =
+    const legs: string[] = [];
+    for (const slot of GEAR_SLOTS) {
+      const it = save.equipped[slot];
+      if (it?.legendary) legs.push(it.legendary.name + ": " + it.legendary.description);
+    }
+    const statRow = (label: string, value: string) =>
+      `<div class="cs-row"><span>${label}</span><strong>${value}</strong></div>`;
+    this.gearModal.querySelector("#charStats")!.innerHTML = `
+      <div class="section-label">CHARACTER STATS</div>
+      ${statRow("Max HP", String(Math.round(stats.maxHp)))}
+      ${statRow("Spell Power", String(Math.round(stats.spellPower)))}
+      ${statRow("Crit Chance", Math.round(stats.critChance * 100) + "%")}
+      ${statRow("Cooldown Red.", Math.round(stats.cooldownReduction * 100) + "%")}
+      ${statRow("Move Speed", "+" + Math.round((stats.moveSpeed - 1) * 100) + "%")}
+      ${statRow("Fusion Damage", "+" + Math.round((stats.fusionDamage - 1) * 100) + "%")}
+      ${statRow("Area Size", "+" + Math.round((stats.areaSize - 1) * 100) + "%")}
+      ${statRow("Life on Kill", String(Math.round(stats.lifeOnKill)))}
+      <div class="section-label">LEGENDARY EFFECTS</div>
+      ${
+        legs.length
+          ? legs.map((l) => `<div class="leg-badge">★ ${escapeHtml(l)}</div>`).join("")
+          : '<div class="cs-none">None equipped</div>'
+      }
+    `;
+
+    this.gearModal.querySelector("#bagHead")!.innerHTML =
+      `<span>INVENTORY (${save.bag.length})</span><span class="dust-pill">✦ ${save.arcaneDust}</span>`;
+
+    const bagEl = this.gearModal.querySelector("#charBag")!;
+    bagEl.innerHTML =
       save.bag.length === 0
-        ? '<div class="empty-card">Bag is empty — defeat enemies and bosses to farm loot beams!</div>'
+        ? '<div class="empty-card">Bag is empty — farm glowing loot beams!</div>'
         : save.bag
             .map((it, idx) => {
               const col = RARITY_COLORS[it.rarity].hex;
               return `
-                <button class="bag-item rarity-${it.rarity}" data-bag-idx="${idx}">
+                <button class="bag-item rarity-${it.rarity}${this.selectedBagIndex === idx ? " selected" : ""}" data-bag-idx="${idx}">
+                  <span class="bag-icon">${this.slotIcon(it.slot)}</span>
                   <span class="bag-name" style="color:${col}">${escapeHtml(it.name)}</span>
-                  <span class="bag-meta">T${it.tier} ${getSlotLabel(it.slot)} · +${it.baseStatValue} ${it.baseStatKey === "spellPower" ? "SP" : "HP"}</span>
+                  <span class="bag-meta">T${it.tier} ${getSlotLabel(it.slot)}</span>
                 </button>
               `;
             })
             .join("");
 
-    this.gearBody.innerHTML = `
-      <div class="stats-strip">
-        <div><span>Spell Power</span><strong>${Math.round(stats.spellPower)}</strong></div>
-        <div><span>Max HP</span><strong>${Math.round(stats.maxHp)}</strong></div>
-        <div><span>Crit</span><strong>${Math.round(stats.critChance * 100)}%</strong></div>
-        <div><span>CDR</span><strong>${Math.round(stats.cooldownReduction * 100)}%</strong></div>
-        <div><span>Fusion Dmg</span><strong>+${Math.round((stats.fusionDamage - 1) * 100)}%</strong></div>
-        <div><span>Area</span><strong>+${Math.round((stats.areaSize - 1) * 100)}%</strong></div>
-        <div><span>Speed</span><strong>+${Math.round((stats.moveSpeed - 1) * 100)}%</strong></div>
-        <div><span>Life/Kill</span><strong>${Math.round(stats.lifeOnKill)}</strong></div>
-      </div>
-      <div class="section-label">EQUIPPED (4 SLOTS)</div>
-      <div class="equipped-grid">${equippedHtml}</div>
-      <div class="section-label">BAG (${save.bag.length}) — Tap an item to Compare / Equip / Salvage</div>
-      <div class="bag-grid">${bagHtml}</div>
-    `;
-
-    this.gearBody.querySelectorAll<HTMLElement>("[data-bag-idx]").forEach((btn) => {
+    bagEl.querySelectorAll<HTMLElement>("[data-bag-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.bagIdx);
-        const item = save.bag[idx];
-        if (item) this.openCompareModal(item, undefined, idx);
+        this.selectedBagIndex = Number(btn.dataset.bagIdx);
+        this.selectedSlot = null;
+        this.renderGearModal();
       });
     });
+    this.gearModal.querySelectorAll<HTMLElement>("[data-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const slot = btn.dataset.slot as GearSlot;
+        this.selectedSlot = this.selectedSlot === slot ? null : slot;
+        this.selectedBagIndex = null;
+        this.renderGearModal();
+      });
+    });
+
+    const detailActive =
+      (this.selectedBagIndex !== null && Boolean(save.bag[this.selectedBagIndex])) ||
+      (this.selectedSlot !== null && Boolean(save.equipped[this.selectedSlot]));
+    this.gearModal.querySelector(".char-bag")?.classList.toggle("detail-active", detailActive);
+    this.renderCharDetail();
+    this.preview?.setGear(save.equipped);
+  }
+
+  private diffHtmlFor(candidate: GearItem, current: GearItem | null): string {
+    const diffs = compareGearItems(candidate, current);
+    if (diffs.length === 0) return '<div class="diff-even">Identical stats</div>';
+    return diffs
+      .map((d) => {
+        const cls = d.delta > 0 ? "diff-up" : "diff-down";
+        const arrow = d.delta > 0 ? "▲ +" : "▼ ";
+        const suf = d.isPercent ? "%" : "";
+        return `<div class="diff-row ${cls}"><span>${d.label}</span><span>${arrow}${d.delta}${suf}</span></div>`;
+      })
+      .join("");
+  }
+
+  private renderCharDetail(): void {
+    const save = this.latestSave ?? this.engine.save;
+    const el = this.charDetailEl;
+
+    if (this.selectedBagIndex !== null && save.bag[this.selectedBagIndex]) {
+      const idx = this.selectedBagIndex;
+      const item = save.bag[idx];
+      const equipped = save.equipped[item.slot];
+      el.innerHTML = `
+        <div class="cd-grid">
+          <div><div class="card-tag">SELECTED</div>${this.renderItemCardHtml(item)}</div>
+          <div><div class="card-tag">EQUIPPED (${getSlotLabel(item.slot)})</div>${
+            equipped ? this.renderItemCardHtml(equipped) : '<div class="empty-card">Empty Slot</div>'
+          }</div>
+        </div>
+        <div class="diff-box"><div class="diff-title">Stat Change if Equipped</div>${this.diffHtmlFor(item, equipped)}</div>
+        <div class="btn-row">
+          <button class="primary-btn" id="btnCdEquip">EQUIP</button>
+          <button class="danger-btn" id="btnCdSalvage">SALVAGE (+✦${item.salvageValue})</button>
+        </div>
+      `;
+      el.querySelector("#btnCdEquip")!.addEventListener("click", () => {
+        this.engine.equipItem(item, undefined, idx);
+        this.selectedBagIndex = null;
+        this.selectedSlot = item.slot;
+        this.renderGearModal();
+      });
+      el.querySelector("#btnCdSalvage")!.addEventListener("click", () => {
+        this.engine.salvageItem(item, undefined, idx);
+        this.selectedBagIndex = null;
+        this.renderGearModal();
+      });
+      return;
+    }
+
+    if (this.selectedSlot) {
+      const slot = this.selectedSlot;
+      const it = save.equipped[slot];
+      if (!it) {
+        el.innerHTML = `<div class="empty-card">${getSlotLabel(slot)} slot is empty — equip something from your bag.</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <div class="card-tag">EQUIPPED ${getSlotLabel(slot).toUpperCase()}</div>
+        ${this.renderItemCardHtml(it)}
+        <div class="btn-row">
+          <button class="secondary-btn" id="btnCdUnequip">UNEQUIP TO BAG</button>
+          <button class="danger-btn" id="btnCdSalvageEq">SALVAGE (+✦${it.salvageValue})</button>
+        </div>
+      `;
+      el.querySelector("#btnCdUnequip")!.addEventListener("click", () => {
+        save.equipped[slot] = null;
+        save.bag.unshift(it);
+        this.engine.equipRefreshAfterManualChange();
+        this.renderGearModal();
+      });
+      el.querySelector("#btnCdSalvageEq")!.addEventListener("click", () => {
+        save.equipped[slot] = null;
+        save.arcaneDust += it.salvageValue;
+        this.engine.equipRefreshAfterManualChange();
+        this.selectedSlot = null;
+        this.renderGearModal();
+      });
+      return;
+    }
+
+    el.innerHTML = '<div class="empty-card cd-hint">Tap a bag item to compare it with your equipped gear, or tap a slot to inspect it.</div>';
   }
 
   private renderItemCardHtml(item: GearItem): string {

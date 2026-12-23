@@ -5,6 +5,7 @@ export interface InputCallbacks {
   onDodge: () => void;
   onInteractLoot: () => void;
   onToggleGear: () => void;
+  onTogglePause: () => void;
 }
 
 export class InputManager {
@@ -45,6 +46,12 @@ export class InputManager {
     window.addEventListener("keydown", (e) => {
       const code = e.code;
       this.keys.add(code);
+
+      if (code === "Escape" || code === "KeyP") {
+        e.preventDefault();
+        if (!e.repeat) this.callbacks.onTogglePause();
+        return;
+      }
 
       if (code === "KeyI" || code === "Tab") {
         e.preventDefault();
@@ -171,8 +178,10 @@ export class InputManager {
       const pressed = activePad.buttons.map((b) => b.pressed || b.value > 0.5);
       const justPressed = (idx: number) => Boolean(pressed[idx] && !this.prevGamepadButtons[idx]);
 
-      if (justPressed(9) || justPressed(8)) {
-        this.callbacks.onToggleGear();
+      if (justPressed(9)) {
+        this.callbacks.onTogglePause(); // Start = Pause / Resume / close menus
+      } else if (justPressed(8)) {
+        this.callbacks.onToggleGear(); // Back / Select = Character & Gear
       } else if (!this.uiBlocksCombat) {
         if (justPressed(7) || justPressed(2)) this.callbacks.onCastSpell("fire"); // RT / X
         if (justPressed(6) || justPressed(3)) this.callbacks.onCastSpell("lightning"); // LT / Y
