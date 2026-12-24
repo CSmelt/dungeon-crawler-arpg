@@ -2,8 +2,6 @@ import { DungeonEngine } from "./engine";
 import { compareGearItems, GEAR_SLOTS, getSlotLabel } from "./loot";
 
 import { CharacterPreview } from "./preview";
-/** Base move speed used by computePlayerStats (loot.ts): moveSpeed = 7.4 * (1 + bonus). */
-const BASE_MOVE_SPEED = 7.4;
 
 import {
   ELEMENT_COLORS,
@@ -18,6 +16,9 @@ import {
   SaveData,
   SpellId,
 } from "./types";
+
+/** Base move speed used by computePlayerStats (loot.ts): moveSpeed = 7.4 * (1 + bonus). */
+const BASE_MOVE_SPEED = 7.4;
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
