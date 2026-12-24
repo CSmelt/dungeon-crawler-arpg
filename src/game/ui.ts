@@ -29,12 +29,14 @@ function formatTime(sec: number): string {
 const PIXEL_ICONS: Record<string, string> = {
   staff:
     '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="11" y="1" width="3" height="3" fill="#38bdf8"/><rect x="10" y="2" width="5" height="2" fill="#7dd3fc"/><rect x="11" y="4" width="2" height="1" fill="#facc15"/><rect x="9" y="5" width="2" height="2" fill="#854d0e"/><rect x="7" y="7" width="2" height="2" fill="#854d0e"/><rect x="5" y="9" width="2" height="2" fill="#713f12"/><rect x="3" y="11" width="2" height="2" fill="#713f12"/><rect x="2" y="13" width="2" height="2" fill="#451a03"/></svg>',
-  robe:
-    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="1" width="6" height="2" fill="#facc15"/><rect x="4" y="3" width="8" height="4" fill="#2563eb"/><rect x="2" y="4" width="2" height="4" fill="#1d4ed8"/><rect x="12" y="4" width="2" height="4" fill="#1d4ed8"/><rect x="4" y="7" width="8" height="2" fill="#78350f"/><rect x="7" y="7" width="2" height="2" fill="#facc15"/><rect x="3" y="9" width="10" height="5" fill="#1e40af"/><rect x="3" y="13" width="10" height="2" fill="#facc15"/><rect x="7" y="9" width="2" height="6" fill="#0f172a"/></svg>',
-  ring:
-    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="2" width="4" height="3" fill="#38bdf8"/><rect x="7" y="2" width="2" height="1" fill="#e0f2fe"/><rect x="5" y="5" width="6" height="2" fill="#facc15"/><rect x="3" y="7" width="2" height="5" fill="#eab308"/><rect x="11" y="7" width="2" height="5" fill="#eab308"/><rect x="5" y="12" width="6" height="2" fill="#ca8a04"/></svg>',
-  amulet:
-    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="2" height="2" fill="#eab308"/><rect x="10" y="2" width="2" height="2" fill="#eab308"/><rect x="3" y="4" width="2" height="3" fill="#ca8a04"/><rect x="11" y="4" width="2" height="3" fill="#ca8a04"/><rect x="5" y="7" width="6" height="2" fill="#facc15"/><rect x="5" y="9" width="6" height="5" fill="#ef4444"/><rect x="6" y="10" width="2" height="2" fill="#fca5a5"/><rect x="6" y="14" width="4" height="1" fill="#facc15"/></svg>',
+  helmet:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="2" fill="#ef4444"/><rect x="5" y="3" width="6" height="2" fill="#64748b"/><rect x="3" y="5" width="10" height="3" fill="#475569"/><rect x="3" y="8" width="10" height="2" fill="#facc15"/><rect x="3" y="10" width="3" height="4" fill="#334155"/><rect x="10" y="10" width="3" height="4" fill="#334155"/><rect x="6" y="10" width="4" height="3" fill="#0f172a"/></svg>',
+  cape:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="2" fill="#facc15"/><rect x="4" y="3" width="8" height="3" fill="#2563eb"/><rect x="3" y="6" width="10" height="4" fill="#1d4ed8"/><rect x="2" y="10" width="12" height="3" fill="#1e40af"/><rect x="2" y="13" width="12" height="2" fill="#facc15"/></svg>',
+  gloves:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="2" y="3" width="5" height="2" fill="#facc15"/><rect x="9" y="3" width="5" height="2" fill="#facc15"/><rect x="2" y="5" width="5" height="3" fill="#475569"/><rect x="9" y="5" width="5" height="3" fill="#475569"/><rect x="2" y="8" width="5" height="5" fill="#64748b"/><rect x="9" y="8" width="5" height="5" fill="#64748b"/><rect x="3" y="13" width="3" height="1" fill="#94a3b8"/><rect x="10" y="13" width="3" height="1" fill="#94a3b8"/></svg>',
+  boots:
+    '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="2" y="3" width="5" height="2" fill="#facc15"/><rect x="9" y="3" width="5" height="2" fill="#facc15"/><rect x="2" y="5" width="4" height="5" fill="#854d0e"/><rect x="10" y="5" width="4" height="5" fill="#854d0e"/><rect x="1" y="10" width="6" height="3" fill="#713f12"/><rect x="9" y="10" width="6" height="3" fill="#713f12"/><rect x="1" y="13" width="6" height="2" fill="#451a03"/><rect x="9" y="13" width="6" height="2" fill="#451a03"/></svg>',
   fire:
     '<svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="2" fill="#fde047"/><rect x="6" y="3" width="4" height="2" fill="#fb923c"/><rect x="4" y="5" width="8" height="3" fill="#f97316"/><rect x="3" y="8" width="10" height="4" fill="#ea580c"/><rect x="5" y="8" width="6" height="4" fill="#facc15"/><rect x="6" y="10" width="4" height="2" fill="#fef9c3"/><rect x="5" y="12" width="6" height="2" fill="#c2410c"/></svg>',
   lightning:
@@ -882,8 +884,8 @@ export class GameUI {
         </button>
       `;
     };
-    this.gearModal.querySelector("#pdLeft")!.innerHTML = slotHtml("staff") + slotHtml("robe");
-    this.gearModal.querySelector("#pdRight")!.innerHTML = slotHtml("ring") + slotHtml("amulet");
+    this.gearModal.querySelector("#pdLeft")!.innerHTML = slotHtml("helmet") + slotHtml("cape") + slotHtml("gloves");
+    this.gearModal.querySelector("#pdRight")!.innerHTML = slotHtml("staff") + slotHtml("boots");
 
     const legs: string[] = [];
     for (const slot of GEAR_SLOTS) {

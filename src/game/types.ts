@@ -2,8 +2,46 @@ export type ElementType = "fire" | "lightning" | "frost";
 export type SpellId = ElementType;
 export type FusionId = "plasma_storm" | "thermal_shatter" | "cryo_conduit";
 
-export type GearSlot = "staff" | "robe" | "ring" | "amulet";
+export type GearSlot = "helmet" | "cape" | "gloves" | "boots" | "staff";
 export type Rarity = "common" | "magic" | "rare" | "legendary";
+
+export type HelmetStyle = "wizard_hat" | "knight_helm" | "shadow_hood" | "royal_crown";
+export type GlovesStyle = "mage_cuffs" | "steel_gauntlets";
+export type BootsStyle = "leather_boots" | "plated_boots";
+export type CapeStyle = "flowing_cape" | "royal_mantle";
+export type StaffStyle = "arcane_staff" | "crystal_spire" | "runic_crook";
+
+export type GearVisualStyle = HelmetStyle | GlovesStyle | BootsStyle | CapeStyle | StaffStyle;
+
+export type ColorThemeId =
+  | "sapphire"
+  | "crimson"
+  | "emerald"
+  | "amethyst"
+  | "obsidian"
+  | "gold"
+  | "steel"
+  | "leather";
+
+export interface ColorThemePalette {
+  main: number;
+  accent: number;
+  trim: number;
+  cape: number;
+  plume: number;
+  orb: number;
+}
+
+export const COLOR_THEMES: Record<ColorThemeId, ColorThemePalette> = {
+  sapphire: { main: 0x1f4fd6, accent: 0x132a6e, trim: 0xe8b93c, cape: 0x1f4fd6, plume: 0xe8b93c, orb: 0x38bdf8 },
+  crimson: { main: 0xa81f2b, accent: 0x69121b, trim: 0xe8b93c, cape: 0xa81f2b, plume: 0xfacc15, orb: 0xff5a36 },
+  emerald: { main: 0x168a5c, accent: 0x0c5236, trim: 0xf0c243, cape: 0x168a5c, plume: 0xf0c243, orb: 0x34d399 },
+  amethyst: { main: 0x6d28d9, accent: 0x43188c, trim: 0xf4c44e, cape: 0x6d28d9, plume: 0xf472b6, orb: 0xc084fc },
+  obsidian: { main: 0x262933, accent: 0x14161c, trim: 0xd97706, cape: 0x1f222b, plume: 0xef4444, orb: 0xfb923c },
+  gold: { main: 0xc9961f, accent: 0x8a6110, trim: 0xfef08a, cape: 0x991b1b, plume: 0xfef08a, orb: 0xfde047 },
+  steel: { main: 0x3b414d, accent: 0x5a6374, trim: 0xe5b53a, cape: 0xa81f2b, plume: 0xa81f2b, orb: 0x93c5fd },
+  leather: { main: 0x6e472b, accent: 0x472d1b, trim: 0xc9a255, cape: 0x523929, plume: 0xc9a255, orb: 0x7dd3fc },
+};
 
 export type PerkKey =
   | "spellPower"
@@ -47,6 +85,8 @@ export interface GearItem {
   perks: GearPerk[];
   legendary?: LegendaryPerk;
   salvageValue: number;
+  visualStyle?: GearVisualStyle;
+  colorTheme?: ColorThemeId;
 }
 
 export interface PlayerStats {

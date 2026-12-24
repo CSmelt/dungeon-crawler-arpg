@@ -3,7 +3,6 @@ import { sound } from "./audio";
 import { InputManager } from "./input";
 import { computePlayerStats, generateGearItem, loadSaveData, saveSaveData } from "./loot";
 import {
-  applyGearTint,
   createCryptArchBay,
   createEnemyRig,
   createLootBeamMesh,
@@ -606,7 +605,7 @@ export class DungeonEngine {
   }
 
   private refreshPlayerTint(): void {
-    applyGearTint(this.playerRig, this.save.equipped.robe?.rarity ?? null, this.save.equipped.staff?.rarity ?? null);
+    this.playerRig.applyGear(this.save.equipped);
   }
 
   public setMuted(muted: boolean): void {
@@ -1359,20 +1358,25 @@ export class DungeonEngine {
     const facingY = Math.atan2(Math.cos(aimAngle), Math.sin(aimAngle));
 
     if (dodgeProgress > 0) {
-      // Full forward somersault tumble!
+      // Full forward 360° somersault tumble!
       const arc = Math.sin(dodgeProgress * Math.PI);
-      rig.body.position.y = arc * 0.75;
+      rig.body.position.y = arc * 0.78;
       rig.body.rotation.set(dodgeProgress * Math.PI * 2, facingY, 0);
-      rig.body.scale.set(baseScale * 0.92, baseScale * 1.12, baseScale * 0.92);
+      const landSquash = dodgeProgress > 0.85 ? (dodgeProgress - 0.85) * 1.1 : 0;
+      rig.body.scale.set(
+        baseScale * (0.92 + landSquash * 0.2),
+        baseScale * (1.12 - landSquash * 0.28),
+        baseScale * (0.92 + landSquash * 0.2)
+      );
     } else {
       const bounce = moving ? Math.abs(Math.sin(walkPhase)) : 0;
       const waddle = moving ? Math.sin(walkPhase) * 0.11 : Math.sin(this.time * 2.5) * 0.025;
       const recoil = castAnim > 0 ? Math.sin((castAnim / 0.28) * Math.PI) : 0;
 
       rig.body.position.y = moving ? bounce * 0.26 : Math.sin(this.time * 3.2) * 0.04;
-      rig.body.rotation.set(-recoil * 0.24, facingY, waddle);
+      rig.body.rotation.set(-recoil * 0.22, facingY, waddle);
 
-      // Squash-and-stretch!
+      // Squash-and-stretch bouncy Marshmallow body!
       const walkStretch = moving ? (bounce - 0.45) * 0.18 : 0;
       const popSquash = squashBoost > 0 ? Math.sin((squashBoost / 0.28) * Math.PI) * 0.24 : 0;
       const castPop = recoil * 0.12;
@@ -1381,33 +1385,40 @@ export class DungeonEngine {
       rig.body.scale.set(sxz, sy, sxz);
     }
 
-    // Floppy bobbing wizard hat!
-    const hatBob = moving ? Math.cos(walkPhase * 1.0) * 0.22 : Math.sin(this.time * 2.8) * 0.06;
-    rig.hatGroup.rotation.z = moving ? -Math.sin(walkPhase) * 0.14 : 0;
-    rig.hatTip.rotation.x = -0.18 - hatBob - (castAnim > 0 ? 0.35 : 0);
-    rig.hatTip.rotation.z = Math.sin(this.time * 5 + walkPhase * 0.5) * 0.14;
+    // Secondary hat / helm bob on movement & cast recoil
+    const hatBob = moving ? Math.cos(walkPhase) * 0.16 : Math.sin(this.time * 2.8) * 0.045;
+    rig.hatGroup.rotation.x = -hatBob - (castAnim > 0 ? 0.24 : 0);
+    rig.hatGroup.rotation.z = moving ? -Math.sin(walkPhase) * 0.12 : Math.sin(this.time * 2.2) * 0.03;
 
-    // Expressive eyes widening on cast & darting slightly
-    const eyeScale = castAnim > 0 ? 1.32 : 1.0;
+    // Subtle cape flutter & lag behind movement (pivoted at top edge)
+    if (dodgeProgress > 0) {
+      rig.capePivot.rotation.x = 0.65;
+      rig.capePivot.rotation.z = 0;
+    } else {
+      const speedLag = moving ? 0.42 + Math.sin(walkPhase * 2) * 0.12 : 0.08 + Math.sin(this.time * 3.0) * 0.05;
+      rig.capePivot.rotation.x = speedLag + (castAnim > 0 ? 0.22 : 0);
+      rig.capePivot.rotation.z = moving ? -Math.sin(walkPhase) * 0.1 : Math.sin(this.time * 2.1) * 0.03;
+    }
+
+    // Cute vertical rectangle eyes widen slightly on cast
+    const eyeScale = castAnim > 0 ? 1.24 : 1.0;
     rig.eyeGroup.scale.set(eyeScale, eyeScale, 1);
-    const lookShift = Math.sin(this.time * 2.1) * 0.012;
-    rig.pupilL.position.x = -0.09 + lookShift;
-    rig.pupilR.position.x = 0.09 + lookShift;
 
-    // Humanoid striding legs & chunky boots + swinging arms
+    // Model A animations: 2 inner legs striding + 2 outer dangling arms swinging (right arm holds/thrusts Staff)
     const stride = moving ? Math.sin(walkPhase) : 0;
     if (dodgeProgress > 0) {
-      rig.leftLeg.rotation.x = 0.72;
-      rig.rightLeg.rotation.x = -0.45;
-      rig.castArm.rotation.x = -0.7;
-      rig.staffGroup.rotation.x = 0.35;
+      rig.leftLeg.rotation.x = 0.68;
+      rig.rightLeg.rotation.x = -0.48;
+      rig.leftArm.rotation.x = -0.8;
+      rig.rightArm.rotation.x = -0.65;
     } else {
       rig.leftLeg.rotation.x = moving ? stride * 0.72 : Math.sin(this.time * 2.2) * 0.03;
       rig.rightLeg.rotation.x = moving ? -stride * 0.72 : -Math.sin(this.time * 2.2) * 0.03;
-      rig.staffGroup.rotation.x = castAnim > 0 ? -0.42 : 0.12 + stride * 0.32;
-      rig.castArm.rotation.x = castAnim > 0 ? -1.05 : -stride * 0.48;
+      rig.leftArm.rotation.x = castAnim > 0 ? -0.95 : -stride * 0.55;
+      // Right arm holds the Staff and thrusts forward toward aim when casting
+      rig.rightArm.rotation.x = castAnim > 0 ? -1.28 : -0.18 + stride * 0.42;
     }
-    rig.staffOrb.rotation.y += 0.06;
+    rig.slots.staffOrb.rotation.y += 0.06;
 
     if (isPrimed) {
       rig.primeRing.rotation.z += 0.07;

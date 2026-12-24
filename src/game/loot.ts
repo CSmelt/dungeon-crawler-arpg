@@ -1,24 +1,42 @@
 import {
+  BootsStyle,
+  CapeStyle,
+  ColorThemeId,
   GearItem,
   GearPerk,
   GearSlot,
+  GearVisualStyle,
+  GlovesStyle,
+  HelmetStyle,
   LegendaryPerk,
   LegendaryPerkId,
   PerkKey,
   PlayerStats,
   Rarity,
   SaveData,
+  StaffStyle,
 } from "./types";
 
 const SAVE_KEY = "cryptfall_arpg_save_v1";
+const SAVE_VERSION = 2;
 
-export const GEAR_SLOTS: GearSlot[] = ["staff", "robe", "ring", "amulet"];
+export const GEAR_SLOTS: GearSlot[] = ["helmet", "cape", "gloves", "boots", "staff"];
+
+const VALID_SLOTS = new Set<string>(GEAR_SLOTS);
+
+const LEGACY_SLOT_MAP: Record<string, GearSlot> = {
+  staff: "staff",
+  robe: "cape",
+  ring: "gloves",
+  amulet: "helmet",
+};
 
 const SLOT_LABELS: Record<GearSlot, string> = {
+  helmet: "Helmet",
+  cape: "Cape",
+  gloves: "Gloves",
+  boots: "Boots",
   staff: "Staff",
-  robe: "Robe",
-  ring: "Ring",
-  amulet: "Amulet",
 };
 
 const PREFIXES: Record<Rarity, string[]> = {
@@ -28,11 +46,33 @@ const PREFIXES: Record<Rarity, string[]> = {
   legendary: ["Mythic", "Astral", "Oblivion", "Sovereign", "Eternal"],
 };
 
-const SLOT_NOUNS: Record<GearSlot, string[]> = {
-  staff: ["Staff", "Spire", "Rod", "Scepter", "Crook"],
-  robe: ["Robe", "Vestments", "Shroud", "Mantle", "Raiment"],
-  ring: ["Band", "Signet", "Loop", "Coil", "Ring"],
-  amulet: ["Talisman", "Pendant", "Amulet", "Charm", "Relic"],
+const STYLE_NOUNS: Record<GearVisualStyle, string[]> = {
+  wizard_hat: ["Wizard Hat", "Pointed Hat", "Spire Hat"],
+  knight_helm: ["Knight Helm", "Greathelm", "Barbute"],
+  shadow_hood: ["Shadow Hood", "Cowl", "Shroud"],
+  royal_crown: ["Royal Crown", "Diadem", "Circlet"],
+  mage_cuffs: ["Mage Cuffs", "Spellgloves", "Wraps"],
+  steel_gauntlets: ["Steel Gauntlets", "Vambraces", "Fists"],
+  leather_boots: ["Leather Boots", "Striders", "Treads"],
+  plated_boots: ["Plated Boots", "Greaves", "Sabatons"],
+  flowing_cape: ["Flowing Cape", "Cloak", "Drape"],
+  royal_mantle: ["Royal Mantle", "Warcloak", "Shroud"],
+  arcane_staff: ["Staff", "Rod", "Scepter"],
+  crystal_spire: ["Crystal Spire", "Prism Staff", "Obelisk"],
+  runic_crook: ["Runic Crook", "Spellstaff", "Greatstaff"],
+};
+
+const HELMET_STYLES: HelmetStyle[] = ["wizard_hat", "knight_helm", "shadow_hood", "royal_crown"];
+const GLOVES_STYLES: GlovesStyle[] = ["mage_cuffs", "steel_gauntlets"];
+const BOOTS_STYLES: BootsStyle[] = ["leather_boots", "plated_boots"];
+const CAPE_STYLES: CapeStyle[] = ["flowing_cape", "royal_mantle"];
+const STAFF_STYLES: StaffStyle[] = ["arcane_staff", "crystal_spire", "runic_crook"];
+
+const THEMES_BY_RARITY: Record<Rarity, ColorThemeId[]> = {
+  common: ["leather", "steel", "sapphire"],
+  magic: ["sapphire", "emerald", "steel", "amethyst"],
+  rare: ["amethyst", "crimson", "gold", "sapphire", "emerald"],
+  legendary: ["gold", "crimson", "amethyst", "obsidian"],
 };
 
 const LEGENDARY_PERKS: LegendaryPerk[] = [
@@ -96,6 +136,62 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+export function defaultVisualStyleForSlot(slot: GearSlot, rarity: Rarity = "common"): GearVisualStyle {
+  switch (slot) {
+    case "helmet":
+      return rarity === "legendary" ? "royal_crown" : "wizard_hat";
+    case "gloves":
+      return rarity === "rare" || rarity === "legendary" ? "steel_gauntlets" : "mage_cuffs";
+    case "boots":
+      return rarity === "rare" || rarity === "legendary" ? "plated_boots" : "leather_boots";
+    case "cape":
+      return rarity === "rare" || rarity === "legendary" ? "royal_mantle" : "flowing_cape";
+    case "staff":
+      return rarity === "legendary" ? "crystal_spire" : "arcane_staff";
+  }
+}
+
+export function defaultColorThemeForRarity(rarity: Rarity, slot?: GearSlot): ColorThemeId {
+  if (rarity === "common") return slot === "boots" ? "leather" : "sapphire";
+  if (rarity === "magic") return "sapphire";
+  if (rarity === "rare") return "amethyst";
+  return "gold";
+}
+
+function pickVisualStyle(slot: GearSlot, rarity: Rarity): GearVisualStyle {
+  switch (slot) {
+    case "helmet":
+      if (rarity === "common") return pick<HelmetStyle>(["wizard_hat", "knight_helm", "shadow_hood"]);
+      return pick(HELMET_STYLES);
+    case "gloves":
+      return pick(GLOVES_STYLES);
+    case "boots":
+      return pick(BOOTS_STYLES);
+    case "cape":
+      return rarity === "common" ? "flowing_cape" : pick(CAPE_STYLES);
+    case "staff":
+      return pick(STAFF_STYLES);
+  }
+}
+
+function pickColorTheme(slot: GearSlot, style: GearVisualStyle, rarity: Rarity): ColorThemeId {
+  if (style === "knight_helm" || style === "steel_gauntlets" || style === "plated_boots") {
+    if (rarity === "common") return "steel";
+    if (rarity === "magic") return pick<ColorThemeId>(["steel", "sapphire", "obsidian"]);
+    return pick<ColorThemeId>(["steel", "gold", "crimson", "obsidian"]);
+  }
+  if (style === "shadow_hood") {
+    return pick<ColorThemeId>(["obsidian", "amethyst", "crimson", "emerald"]);
+  }
+  if (style === "royal_crown") {
+    return pick<ColorThemeId>(["gold", "crimson", "amethyst"]);
+  }
+  if (style === "leather_boots" && rarity === "common") {
+    return "leather";
+  }
+  return pick(THEMES_BY_RARITY[rarity]);
+}
+
 export function rollRarity(tier: number, isBoss: boolean): Rarity {
   const tierBonus = Math.min(0.28, (tier - 1) * 0.045);
   const r = Math.random();
@@ -116,9 +212,14 @@ export function rollRarity(tier: number, isBoss: boolean): Rarity {
   }
 }
 
-export function generateGearItem(tier: number, opts?: { slot?: GearSlot; rarity?: Rarity; isBoss?: boolean }): GearItem {
+export function generateGearItem(
+  tier: number,
+  opts?: { slot?: GearSlot; rarity?: Rarity; isBoss?: boolean; visualStyle?: GearVisualStyle; colorTheme?: ColorThemeId }
+): GearItem {
   const slot = opts?.slot ?? pick(GEAR_SLOTS);
   const rarity = opts?.rarity ?? rollRarity(tier, Boolean(opts?.isBoss));
+  const visualStyle = opts?.visualStyle ?? pickVisualStyle(slot, rarity);
+  const colorTheme = opts?.colorTheme ?? pickColorTheme(slot, visualStyle, rarity);
 
   const rarityMult: Record<Rarity, number> = {
     common: 1.0,
@@ -127,11 +228,12 @@ export function generateGearItem(tier: number, opts?: { slot?: GearSlot; rarity?
     legendary: 1.8,
   };
 
-  const baseStatKey: "spellPower" | "maxHp" = slot === "robe" || slot === "amulet" ? "maxHp" : "spellPower";
+  const baseStatKey: "spellPower" | "maxHp" =
+    slot === "helmet" || slot === "cape" || slot === "boots" ? "maxHp" : "spellPower";
   const rawBase =
     baseStatKey === "spellPower"
-      ? (10 + tier * 5.5) * rarityMult[rarity]
-      : (30 + tier * 16) * rarityMult[rarity];
+      ? (10 + tier * 5.2) * rarityMult[rarity]
+      : (24 + tier * 13) * rarityMult[rarity];
   const baseStatValue = Math.max(5, Math.round(rawBase * (0.9 + Math.random() * 0.22)));
 
   let perkCount = 0;
@@ -160,10 +262,11 @@ export function generateGearItem(tier: number, opts?: { slot?: GearSlot; rarity?
   }
 
   let legendary: LegendaryPerk | undefined;
-  let name = `${pick(PREFIXES[rarity])} ${pick(SLOT_NOUNS[slot])}`;
+  const noun = pick(STYLE_NOUNS[visualStyle]);
+  let name = `${pick(PREFIXES[rarity])} ${noun}`;
   if (rarity === "legendary") {
     legendary = pick(LEGENDARY_PERKS);
-    name = `${legendary.name} ${pick(SLOT_NOUNS[slot])}`;
+    name = `${legendary.name} ${noun}`;
   }
 
   const salvageValue = Math.round(
@@ -181,11 +284,41 @@ export function generateGearItem(tier: number, opts?: { slot?: GearSlot; rarity?
     perks,
     legendary,
     salvageValue,
+    visualStyle,
+    colorTheme,
   };
 }
 
 export function createStarterGear(): Record<GearSlot, GearItem | null> {
   return {
+    helmet: null,
+    cape: {
+      id: "starter_cape",
+      name: "Traveler's Cloth Cape",
+      slot: "cape",
+      rarity: "common",
+      tier: 1,
+      baseStatKey: "maxHp",
+      baseStatValue: 22,
+      perks: [],
+      salvageValue: 3,
+      visualStyle: "flowing_cape",
+      colorTheme: "sapphire",
+    },
+    gloves: null,
+    boots: {
+      id: "starter_boots",
+      name: "Worn Leather Boots",
+      slot: "boots",
+      rarity: "common",
+      tier: 1,
+      baseStatKey: "maxHp",
+      baseStatValue: 18,
+      perks: [],
+      salvageValue: 3,
+      visualStyle: "leather_boots",
+      colorTheme: "leather",
+    },
     staff: {
       id: "starter_staff",
       name: "Apprentice Oak Staff",
@@ -196,20 +329,9 @@ export function createStarterGear(): Record<GearSlot, GearItem | null> {
       baseStatValue: 12,
       perks: [],
       salvageValue: 3,
+      visualStyle: "arcane_staff",
+      colorTheme: "sapphire",
     },
-    robe: {
-      id: "starter_robe",
-      name: "Novice Crypt Robe",
-      slot: "robe",
-      rarity: "common",
-      tier: 1,
-      baseStatKey: "maxHp",
-      baseStatValue: 35,
-      perks: [],
-      salvageValue: 3,
-    },
-    ring: null,
-    amulet: null,
   };
 }
 
@@ -266,79 +388,177 @@ export function computePlayerStats(equipped: Record<GearSlot, GearItem | null>):
   return {
     spellPower,
     maxHp,
-    critChance: Math.min(0.75, critChance),
+    critChance: Math.min(0.65, critChance),
     cooldownReduction: Math.min(0.55, cooldownReduction),
-    moveSpeed: 1 + Math.min(0.6, moveSpeedBonus),
+    moveSpeed: 7.4 * (1 + Math.min(0.55, moveSpeedBonus)),
     fusionDamage: 1 + fusionDamageBonus,
-    areaSize: 1 + Math.min(0.75, areaSizeBonus),
+    areaSize: 1 + Math.min(0.6, areaSizeBonus),
     lifeOnKill,
     legendaries,
   };
 }
 
-export interface StatDiffRow {
+export interface StatDiff {
   label: string;
   delta: number;
   isPercent: boolean;
 }
 
-export function compareGearItems(candidate: GearItem, current: GearItem | null): StatDiffRow[] {
+export function compareGearItems(candidate: GearItem, current: GearItem | null): StatDiff[] {
   const keys: { key: PerkKey; label: string; isPercent: boolean }[] = [
     { key: "spellPower", label: "Spell Power", isPercent: false },
     { key: "maxHp", label: "Max HP", isPercent: false },
     { key: "critChance", label: "Crit Chance", isPercent: true },
     { key: "cooldownReduction", label: "Cooldown Red.", isPercent: true },
+    { key: "moveSpeed", label: "Move Speed", isPercent: true },
     { key: "fusionDamage", label: "Fusion Dmg", isPercent: true },
     { key: "areaSize", label: "Area Size", isPercent: true },
-    { key: "moveSpeed", label: "Move Speed", isPercent: true },
     { key: "lifeOnKill", label: "Life on Kill", isPercent: false },
   ];
 
-  const getVal = (item: GearItem | null, key: PerkKey): number => {
-    if (!item) return 0;
-    let total = item.baseStatKey === key ? item.baseStatValue : 0;
-    for (const p of item.perks) {
-      if (p.key === key) total += p.value;
-    }
-    return total;
+  const tally = (item: GearItem | null): Record<PerkKey, number> => {
+    const out: Record<PerkKey, number> = {
+      spellPower: 0,
+      maxHp: 0,
+      critChance: 0,
+      cooldownReduction: 0,
+      moveSpeed: 0,
+      fusionDamage: 0,
+      areaSize: 0,
+      lifeOnKill: 0,
+    };
+    if (!item) return out;
+    out[item.baseStatKey] += item.baseStatValue;
+    for (const p of item.perks) out[p.key] += p.value;
+    return out;
   };
 
-  const rows: StatDiffRow[] = [];
+  const a = tally(candidate);
+  const b = tally(current);
+
+  const diffs: StatDiff[] = [];
   for (const k of keys) {
-    const delta = getVal(candidate, k.key) - getVal(current, k.key);
-    if (delta !== 0) {
-      rows.push({ label: k.label, delta, isPercent: k.isPercent });
-    }
+    const d = a[k.key] - b[k.key];
+    if (d !== 0) diffs.push({ label: k.label, delta: d, isPercent: k.isPercent });
   }
-  return rows;
+  return diffs;
 }
 
 export function getSlotLabel(slot: GearSlot): string {
   return SLOT_LABELS[slot];
 }
 
+function normalizeLoadedItem(raw: unknown): GearItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const rawSlot = typeof obj.slot === "string" ? obj.slot : "";
+  let slot: GearSlot | undefined;
+  if (VALID_SLOTS.has(rawSlot)) {
+    slot = rawSlot as GearSlot;
+  } else if (rawSlot in LEGACY_SLOT_MAP) {
+    slot = LEGACY_SLOT_MAP[rawSlot];
+  } else {
+    return null;
+  }
+
+  const rarity: Rarity =
+    obj.rarity === "common" || obj.rarity === "magic" || obj.rarity === "rare" || obj.rarity === "legendary"
+      ? obj.rarity
+      : "common";
+
+  const visualStyle: GearVisualStyle =
+    typeof obj.visualStyle === "string" && obj.visualStyle in STYLE_NOUNS
+      ? (obj.visualStyle as GearVisualStyle)
+      : defaultVisualStyleForSlot(slot, rarity);
+
+  const colorTheme: ColorThemeId =
+    typeof obj.colorTheme === "string"
+      ? (obj.colorTheme as ColorThemeId)
+      : defaultColorThemeForRarity(rarity, slot);
+
+  const baseStatKey: "spellPower" | "maxHp" =
+    obj.baseStatKey === "spellPower" || obj.baseStatKey === "maxHp"
+      ? obj.baseStatKey
+      : slot === "staff" || slot === "gloves"
+        ? "spellPower"
+        : "maxHp";
+
+  return {
+    id: typeof obj.id === "string" ? obj.id : `migrated_${Math.random().toString(36).slice(2, 8)}`,
+    name: typeof obj.name === "string" ? obj.name : `${SLOT_LABELS[slot]}`,
+    slot,
+    rarity,
+    tier: typeof obj.tier === "number" && obj.tier >= 1 ? obj.tier : 1,
+    baseStatKey,
+    baseStatValue: typeof obj.baseStatValue === "number" ? obj.baseStatValue : 10,
+    perks: Array.isArray(obj.perks) ? (obj.perks as GearPerk[]) : [],
+    legendary: obj.legendary && typeof obj.legendary === "object" ? (obj.legendary as LegendaryPerk) : undefined,
+    salvageValue: typeof obj.salvageValue === "number" ? obj.salvageValue : 4,
+    visualStyle,
+    colorTheme,
+  };
+}
+
 export function loadSaveData(): SaveData {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as SaveData;
-      if (parsed && parsed.version === 1 && parsed.equipped) {
-        return {
-          version: 1,
-          highestTier: Math.max(1, parsed.highestTier || 1),
-          selectedTier: Math.max(1, Math.min(parsed.highestTier || 1, parsed.selectedTier || 1)),
-          arcaneDust: Math.max(0, parsed.arcaneDust || 0),
-          totalKills: Math.max(0, parsed.totalKills || 0),
-          bossesSlain: Math.max(0, parsed.bossesSlain || 0),
-          muted: Boolean(parsed.muted),
-          equipped: {
-            staff: parsed.equipped.staff ?? null,
-            robe: parsed.equipped.robe ?? null,
-            ring: parsed.equipped.ring ?? null,
-            amulet: parsed.equipped.amulet ?? null,
-          },
-          bag: Array.isArray(parsed.bag) ? parsed.bag.slice(0, 32) : [],
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && (parsed.version === 1 || parsed.version === SAVE_VERSION) && parsed.equipped && typeof parsed.equipped === "object") {
+        const eqRaw = parsed.equipped as Record<string, unknown>;
+        const equipped: Record<GearSlot, GearItem | null> = {
+          helmet: null,
+          cape: null,
+          gloves: null,
+          boots: null,
+          staff: null,
         };
+
+        // Load direct v2 slots first
+        for (const slot of GEAR_SLOTS) {
+          const item = normalizeLoadedItem(eqRaw[slot]);
+          if (item && item.slot === slot) equipped[slot] = item;
+        }
+        // Migrate any legacy v1 slots (robe -> cape, ring -> gloves, amulet -> helmet)
+        for (const [legacyKey, targetSlot] of Object.entries(LEGACY_SLOT_MAP)) {
+          if (legacyKey === targetSlot) continue;
+          if (!equipped[targetSlot] && eqRaw[legacyKey]) {
+            const migrated = normalizeLoadedItem(eqRaw[legacyKey]);
+            if (migrated) {
+              migrated.slot = targetSlot;
+              equipped[targetSlot] = migrated;
+            }
+          }
+        }
+        // Ensure a starter staff exists if somehow missing
+        if (!equipped.staff) {
+          equipped.staff = createStarterGear().staff;
+        }
+
+        const rawBag = Array.isArray(parsed.bag) ? parsed.bag : [];
+        const bag: GearItem[] = [];
+        for (const entry of rawBag) {
+          const norm = normalizeLoadedItem(entry);
+          if (norm) bag.push(norm);
+          if (bag.length >= 32) break;
+        }
+
+        const highestTier = Math.max(1, Number(parsed.highestTier) || 1);
+        const migratedSave: SaveData = {
+          version: SAVE_VERSION,
+          highestTier,
+          selectedTier: Math.max(1, Math.min(highestTier, Number(parsed.selectedTier) || 1)),
+          arcaneDust: Math.max(0, Number(parsed.arcaneDust) || 0),
+          totalKills: Math.max(0, Number(parsed.totalKills) || 0),
+          bossesSlain: Math.max(0, Number(parsed.bossesSlain) || 0),
+          muted: Boolean(parsed.muted),
+          equipped,
+          bag,
+        };
+        if (parsed.version !== SAVE_VERSION) {
+          saveSaveData(migratedSave);
+        }
+        return migratedSave;
       }
     }
   } catch {
@@ -346,7 +566,7 @@ export function loadSaveData(): SaveData {
   }
 
   return {
-    version: 1,
+    version: SAVE_VERSION,
     highestTier: 1,
     selectedTier: 1,
     arcaneDust: 0,
@@ -360,7 +580,7 @@ export function loadSaveData(): SaveData {
 
 export function saveSaveData(data: SaveData): void {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, version: SAVE_VERSION }));
   } catch {
     // ignore quota errors
   }
