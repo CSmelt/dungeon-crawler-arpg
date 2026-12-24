@@ -1,5 +1,8 @@
 import { DungeonEngine } from "./engine";
 import { compareGearItems, GEAR_SLOTS, getSlotLabel } from "./loot";
+
+/** Base move speed used by computePlayerStats (loot.ts): moveSpeed = 7.4 * (1 + bonus). */
+const BASE_MOVE_SPEED = 7.4;
 import { CharacterPreview } from "./preview";
 import {
   ELEMENT_COLORS,
@@ -900,7 +903,7 @@ export class GameUI {
       ${statRow("Spell Power", String(Math.round(stats.spellPower)))}
       ${statRow("Crit Chance", Math.round(stats.critChance * 100) + "%")}
       ${statRow("Cooldown Red.", Math.round(stats.cooldownReduction * 100) + "%")}
-      ${statRow("Move Speed", "+" + Math.round((stats.moveSpeed - 1) * 100) + "%")}
+      ${statRow("Move Speed", "+" + Math.round((stats.moveSpeed / BASE_MOVE_SPEED - 1) * 100) + "%")}
       ${statRow("Fusion Damage", "+" + Math.round((stats.fusionDamage - 1) * 100) + "%")}
       ${statRow("Area Size", "+" + Math.round((stats.areaSize - 1) * 100) + "%")}
       ${statRow("Life on Kill", String(Math.round(stats.lifeOnKill)))}
